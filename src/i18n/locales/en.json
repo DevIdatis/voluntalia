@@ -130,7 +130,14 @@
             },
             "edit": {
                 "title": "Edit Volunteer",
-                "description": "Update the volunteer information below."
+                "description": "Update the volunteer information below.",
+                "status": {
+                    "warning": "Are you sure you want to",
+                    "deactivate": "They will be marked as active and can participate in activities again.",
+                    "activate": "This user be marked as inactive but their data will be preserved.",
+                    "active": "activate",
+                    "deactive": "deactivate"
+                }
             },
             "form": {
                 "personalInfo": {

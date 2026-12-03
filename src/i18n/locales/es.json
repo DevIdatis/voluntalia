@@ -130,7 +130,14 @@
             },
             "edit": {
                 "title": "Editar Voluntario",
-                "description": "Actualiza la información del voluntario a continuación."
+                "description": "Actualiza la información del voluntario a continuación.",
+                "status": {
+                    "warning": "¿Estás seguro de que quieres",
+                    "deactivate": "Se marcarán como activo y podrá volver a participar en actividades.",
+                    "activate": "Se marcará como inactivo pero sus datos se conservarán.",
+                    "active": "activar",
+                    "deactive": "desactivar"
+                }
             },
             "form": {
                 "personalInfo": {

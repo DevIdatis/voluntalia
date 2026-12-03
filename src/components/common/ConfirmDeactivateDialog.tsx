@@ -8,6 +8,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useTranslation } from "react-i18next";
 
 interface ConfirmDeactivateDialogProps {
   open: boolean;
@@ -21,24 +22,24 @@ interface ConfirmDeactivateDialogProps {
 export const ConfirmDeactivateDialog: React.FC<
   ConfirmDeactivateDialogProps
 > = ({ open, volunteerName, isActive, onConfirm, onCancel, isLoading }) => {
-  const action = isActive ? 'deactivate' : 'activate';
-  const actionCapitalized = isActive ? 'Deactivate' : 'Activate';
-
+  const { t } = useTranslation();
+  const action = isActive ? t("volunteers.modal.edit.status.deactive") : t("volunteers.modal.edit.status.active");
+  const actionCapitalized = isActive ? t('common.deactivated') : t('common.activate');
   return (
     <AlertDialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{actionCapitalized} Volunteer</AlertDialogTitle>
+          <AlertDialogTitle>{actionCapitalized} {t('common.volunteer')}</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to {action} <strong>{volunteerName}</strong>?{' '}
+            {t("volunteers.modal.edit.status.warning")} {action} <strong>{volunteerName}</strong>?{' '}
             {isActive
-              ? 'This user be marked as inactive but their data will be preserved.'
-              : 'They will be marked as active and can participate in activities again.'}
+              ? t("volunteers.modal.edit.status.activate")
+              : t("volunteers.modal.edit.status.deactivate")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={onCancel} disabled={isLoading}>
-            Cancel
+            {t('common.cancel')}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
