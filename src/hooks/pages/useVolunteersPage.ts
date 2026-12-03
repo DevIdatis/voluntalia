@@ -160,16 +160,16 @@ export const useVolunteersPage = () => {
   const confirmToggleVolunteerStatus = async () => {
     if (!volunteerToToggle) return;
 
-    const action = volunteerToToggle.isActive ? 'deactivated' : 'activated';
+    const action = volunteerToToggle.isActive ? t("volunteers.toast.edit.status.deactivate") : t("volunteers.toast.edit.status.active");
     const actionCapitalized = volunteerToToggle.isActive
-      ? 'Deactivated'
-      : 'Activated';
+      ? t("volunteers.toast.edit.status.deactivate").charAt(0).toUpperCase() + t("volunteers.toast.edit.status.deactivate").slice(1)
+      : t("volunteers.toast.edit.status.active").charAt(0).toUpperCase() + t("volunteers.toast.edit.status.active").slice(1);
 
     try {
       await toggleUserStatusMutation.mutateAsync(volunteerToToggle.id);
       toast({
-        title: `Volunteer ${actionCapitalized}`,
-        description: `${volunteerToToggle.name} has been successfully ${action}.`,
+        title: `${t("common.volunteer")} ${actionCapitalized}`,
+        description: `${volunteerToToggle.name} ${t("volunteers.toast.edit.status.message")} ${action}.`,
       });
       setVolunteerToToggle(null);
     } catch (error) {

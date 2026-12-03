@@ -194,6 +194,15 @@
                 "searchPlaceholder": "Search activity…",
                 "close": "Close"
             }
+        },
+        "toast":{
+            "edit":{
+                "status":{
+                    "active": "activated",
+                    "deactivate": "deactivated",
+                    "message": "has been successfully"
+                }
+            }
         }
     },
 

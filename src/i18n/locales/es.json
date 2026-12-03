@@ -194,6 +194,15 @@
                 "searchPlaceholder": "Buscar actividad…",
                 "close": "Cerrar"
             }
+        },
+        "toast":{
+            "edit":{
+                "status":{
+                    "active": "activado",
+                    "deactivate": "desactivado",
+                    "message": "ha sido exitosamente"
+                }
+            }
         }
     },
 
