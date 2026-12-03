@@ -212,6 +212,10 @@
                 "success": {
                     "title": "Actividad asignada",
                     "description": "{{activity}} ha sido asignada a {{volunteer}}."
+                },
+                "error": {
+                    "title": "Error al asignar la actividad",
+                    "description": "Se produjo un error al asignar la actividad. Por favor, inténtalo de nuevo."
                 }
             }
         }

@@ -251,9 +251,9 @@ export const useVolunteersPage = () => {
       setSearchActivity('');
     } catch (error) {
       toast({
-        title: 'Error assigning activity',
+        title: t("volunteers.toast.activity.error.title"),
         description:
-          'There was an error assigning the activity. Please try again.',
+          t("volunteers.toast.activity.error.description"),
         variant: 'destructive',
       });
     }

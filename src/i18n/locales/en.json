@@ -212,6 +212,10 @@
                 "success": {
                     "title": "Activity assigned",
                     "description": "{{activity}} has been assigned to {{volunteer}}."
+                },
+                "error": {
+                    "title": "Error assigning activity",
+                    "description": "There was an error assigning the activity. Please try again."
                 }
             }
         }
