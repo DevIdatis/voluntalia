@@ -270,8 +270,8 @@ export const useVolunteersPage = () => {
       });
 
       toast({
-        title: 'Activity removed',
-        description: 'The activity has been removed from the volunteer.',
+        title: t("volunteers.toast.activity.remove.success.title"),
+        description: t("volunteers.toast.activity.remove.success.description"),
       });
 
       // Update modal data to reflect the change
@@ -283,9 +283,9 @@ export const useVolunteersPage = () => {
       activityModal.openModal(updatedUser);
     } catch (error) {
       toast({
-        title: 'Error removing activity',
+        title: t("volunteers.toast.activity.remove.error.title"),
         description:
-          'There was an error removing the activity. Please try again.',
+          t("volunteers.toast.activity.remove.error.description"),
         variant: 'destructive',
       });
     }

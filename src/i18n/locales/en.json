@@ -216,6 +216,17 @@
                 "error": {
                     "title": "Error assigning activity",
                     "description": "There was an error assigning the activity. Please try again."
+                },
+                "remove": {
+                    "success": {
+                        "title": "Activity removed",
+                        "description": "The activity has been removed from the volunteer."
+
+                    },
+                    "error": {
+                        "title": "Error removing activity",
+                        "description": "There was an error removing the activity. Please try again."
+                    }
                 }
             }
         }

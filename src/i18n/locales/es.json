@@ -216,6 +216,17 @@
                 "error": {
                     "title": "Error al asignar la actividad",
                     "description": "Se produjo un error al asignar la actividad. Por favor, inténtalo de nuevo."
+                },
+                "remove": {
+                    "success": {
+                        "title": "Actividad eliminada",
+                        "description": "La actividad ha sido eliminada del voluntario."
+
+                    },
+                    "error": {
+                        "title": "Error al eliminar la actividad",
+                        "description": "Se produjo un error al eliminar la actividad. Por favor, inténtalo de nuevo."
+                    }
                 }
             }
         }
