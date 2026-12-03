@@ -111,7 +111,7 @@ export const VolunteerCard: React.FC<VolunteerCardProps> = ({
                   {volunteer.isActive ? (
                     <>
                       <Trash2 className="h-4 w-4 mr-2" />
-                      {t("common.desactivate")}
+                      {t("common.deactivated")}
                     </>
                   ) : (
                     <>
