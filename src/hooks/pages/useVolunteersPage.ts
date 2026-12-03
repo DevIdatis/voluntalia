@@ -173,9 +173,10 @@ export const useVolunteersPage = () => {
       });
       setVolunteerToToggle(null);
     } catch (error) {
+      const status = volunteerToToggle.isActive ? t("volunteers.toast.edit.status.error.inactive") : t("volunteers.toast.edit.status.error.active");
       toast({
         title: 'Error',
-        description: `Failed to ${action.slice(0, -1)} volunteer. Please try again.`,
+        description: t("volunteers.toast.edit.status.error.message", { status }),
         variant: 'destructive',
       });
     }

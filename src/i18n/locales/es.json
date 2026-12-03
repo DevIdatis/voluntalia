@@ -200,8 +200,14 @@
                 "status":{
                     "active": "activado",
                     "deactivate": "desactivado",
-                    "message": "ha sido exitosamente"
+                    "message": "ha sido exitosamente",
+                    "error": {
+                        "active": "activar",
+                        "inactive": "desactivar",
+                        "message": "No se pudo {{status}} el voluntario"
+                    }
                 }
+                
             }
         }
     },

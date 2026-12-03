@@ -200,7 +200,12 @@
                 "status":{
                     "active": "activated",
                     "deactivate": "deactivated",
-                    "message": "has been successfully"
+                    "message": "has been successfully",
+                    "error": {
+                        "active": "activate",
+                        "inactive": "deactivate",
+                        "message": "Failed to {{status}} volunteer. Please try again."
+                    }
                 }
             }
         }
