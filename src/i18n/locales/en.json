@@ -207,6 +207,12 @@
                         "message": "Failed to {{status}} volunteer. Please try again."
                     }
                 }
+            },
+            "activity": {
+                "success": {
+                    "title": "Activity assigned",
+                    "description": "{{activity}} has been assigned to {{volunteer}}."
+                }
             }
         }
     },

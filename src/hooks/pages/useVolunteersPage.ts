@@ -237,8 +237,9 @@ export const useVolunteersPage = () => {
       });
 
       toast({
-        title: 'Activity assigned',
-        description: `${activity.title} has been assigned to ${user.name}.`,
+        title: t("volunteers.toast.activity.success.title"),
+        // description: `${activity.title} has been assigned to ${user.name}.`,
+        description: t("volunteers.toast.activity.success.description", {activity: activity.title, volunteer: user.name}),
       });
 
       // Update modal data to reflect the change

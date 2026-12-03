@@ -207,7 +207,12 @@
                         "message": "No se pudo {{status}} el voluntario"
                     }
                 }
-                
+            },
+            "activity": {
+                "success": {
+                    "title": "Actividad asignada",
+                    "description": "{{activity}} ha sido asignada a {{volunteer}}."
+                }
             }
         }
     },
