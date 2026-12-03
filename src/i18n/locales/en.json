@@ -206,6 +206,14 @@
                         "inactive": "deactivate",
                         "message": "Failed to {{status}} volunteer. Please try again."
                     }
+                },
+                "success": {
+                    "title": "Volunteer Updated Successfully",
+                    "description": "{{volunteer}} has been updated."
+                },
+                "error": {
+                    "title": "Error",
+                    "description": "Failed to update volunteer. Please try again."
                 }
             },
             "activity": {

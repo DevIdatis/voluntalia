@@ -206,6 +206,14 @@
                         "inactive": "desactivar",
                         "message": "No se pudo {{status}} el voluntario"
                     }
+                },
+                "success": {
+                    "title": "Voluntario actualizado correctamente",
+                    "description": "{{volunteer}} ha sido actualizado."
+                },
+                "error": {
+                    "title": "Error",
+                    "description": "No se pudo actualizar el voluntario. Por favor, inténtalo de nuevo."
                 }
             },
             "activity": {

@@ -72,6 +72,8 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
     motivation: '',
   });
 
+  const { t } = useTranslation();
+
   // Populate form when editing, or reset when adding new volunteer
   useEffect(() => {
     if (open) {
@@ -107,6 +109,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
   }, [open, isEdit, volunteer]);
 
   const handleSubmit = (e: React.FormEvent) => {
+    
     e.preventDefault();
 
     const name = `${formData.firstName} ${formData.lastName}`;
@@ -128,8 +131,8 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
           onSuccess: (updatedVolunteer) => {
             console.log('Updated volunteer:', updatedVolunteer);
             toast({
-              title: 'Volunteer Updated Successfully',
-              description: `${name} has been updated.`,
+              title: t("volunteers.toast.edit.success.title"),
+              description: t("volunteers.toast.edit.success.description", { volunteer: name }),
             });
             onOpenChange(false);
             resetForm();
@@ -137,8 +140,8 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
           onError: (err) => {
             console.log('Update error:', err);
             toast({
-              title: 'Error',
-              description: 'Failed to update volunteer. Please try again.',
+              title: t("volunteers.toast.edit.error.title"),
+              description: t("volunteers.toast.edit.error.description"),
               variant: 'destructive',
             });
           },
@@ -219,8 +222,6 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
     setSelectedSkills(new Set());
     setSkillSearch('');
   };
-
-  const { t } = useTranslation();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
