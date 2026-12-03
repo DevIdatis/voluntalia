@@ -196,6 +196,17 @@
             }
         },
         "toast":{
+            "add": {
+                "success": {
+                    "title": "Voluntario añadido correctamente",
+                    "description": "{{volunteer}} ha sido añadido."
+
+                },
+                "error": {
+                    "title": "Error",
+                    "description": "No se pudo añadir el voluntario. Por favor, inténtalo de nuevo."
+                }
+            },
             "edit":{
                 "status":{
                     "active": "activado",

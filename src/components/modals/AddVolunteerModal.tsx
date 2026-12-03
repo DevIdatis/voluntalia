@@ -165,8 +165,8 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
           onAdd?.(newVolunteer);
           console.log('New volunteer:', newVolunteer);
           toast({
-            title: 'Volunteer Added Successfully',
-            description: `${newVolunteer.name} has been added.`,
+            title: t("volunteers.toast.add.success.title"),
+            description: t("volunteers.toast.add.success.description", { volunteer: newVolunteer.name }),
           });
           onOpenChange(false);
           resetForm();
@@ -174,8 +174,8 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
         onError: (err) => {
           console.log('Create error:', err);
           toast({
-            title: 'Error',
-            description: 'Failed to add volunteer. Please try again.',
+            title: t("volunteers.toast.add.error.title"),
+            description: t("volunteers.toast.add.error.description"),
             variant: 'destructive',
           });
         },
