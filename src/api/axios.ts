@@ -1,5 +1,14 @@
-import axios from "axios";
+import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import { ENDPOINTS } from "@/api/endpoints";
 import { camelizeKeys, snakeifyKeys } from "@/lib/caseUtils";
+import {
+  expireSession,
+  getAccessToken,
+  getRefreshToken,
+  setAccessToken,
+} from "@/lib/session";
+
+type RetriableConfig = InternalAxiosRequestConfig & { isRetry?: boolean };
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
@@ -9,9 +18,40 @@ const api = axios.create({
   withCredentials: true, // útil si tu API usa cookies/sesiones
 });
 
+// Un 401 de estos endpoints no significa que el access token haya caducado.
+const WITHOUT_REFRESH: string[] = [
+  ENDPOINTS.LOGIN,
+  ENDPOINTS.LOGOUT,
+  ENDPOINTS.REFRESH,
+];
+
+// Una sola renovación aunque fallen varias peticiones a la vez.
+let refreshing: Promise<string> | null = null;
+
+const refreshAccessToken = () => {
+  refreshing ??= api
+    .post<{ accessToken: string }>(ENDPOINTS.REFRESH, {
+      refreshToken: getRefreshToken(),
+    })
+    .then(({ data }) => {
+      setAccessToken(data.accessToken);
+      return data.accessToken;
+    })
+    .catch((error: AxiosError) => {
+      // Sin conexión no se cierra la sesión: el refresh token puede seguir siendo válido.
+      const status = error.response?.status;
+      if (status === 400 || status === 401) expireSession();
+      throw error;
+    })
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+};
+
 // Interceptor de requests (añade el token JWT y convierte el body a snake_case)
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  const token = getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -28,7 +68,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Interceptor de responses (convierte a camelCase y maneja errores globales)
+// Interceptor de responses (convierte a camelCase y renueva la sesión caducada)
 api.interceptors.response.use(
   (response) => {
     // No tocar blobs (descargas de archivos) ni respuestas no-objeto.
@@ -41,9 +81,26 @@ api.interceptors.response.use(
     }
     return response;
   },
-  (error) => {
-    console.error("API Error:", error.response?.data || error.message);
-    return Promise.reject(error);
+  async (error: AxiosError) => {
+    const config = error.config as RetriableConfig | undefined;
+    const canRefresh =
+      error.response?.status === 401 &&
+      config &&
+      !config.isRetry &&
+      !WITHOUT_REFRESH.includes(config.url ?? "") &&
+      getAccessToken();
+    if (!canRefresh) return Promise.reject(error);
+
+    const usedToken = String(config.headers.Authorization ?? "").replace("Bearer ", "");
+    try {
+      // Si otra petición ya renovó el token, basta con repetir esta.
+      if (usedToken === getAccessToken()) await refreshAccessToken();
+    } catch {
+      return Promise.reject(error);
+    }
+
+    config.isRetry = true;
+    return api(config);
   }
 );
 

@@ -1,39 +1,49 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Mail, ArrowLeft, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { requestPasswordReset } from "@/services/authService";
+import { getApiErrorMessage } from "@/lib/apiError";
 
 interface ForgotPasswordModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Correo ya conocido, p. ej. el del usuario con sesión iniciada */
+  defaultEmail?: string;
+  closeText?: string;
 }
 
-const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) => {
+const ForgotPasswordModal = ({
+  open,
+  onOpenChange,
+  defaultEmail = "",
+  closeText = "Back to Login",
+}: ForgotPasswordModalProps) => {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"email" | "sent">("email");
+
+  useEffect(() => {
+    if (!open) return;
+    setStep("email");
+    setEmail(defaultEmail);
+  }, [open, defaultEmail]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
-      // Simulate API call to request password reset
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
+      await requestPasswordReset(email);
       setStep("sent");
-      toast({
-        title: "Reset Email Sent",
-        description: "Check your email for password reset instructions.",
-      });
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to send reset email. Please try again.",
+        description: getApiErrorMessage(error, "Failed to send reset email. Please try again."),
         variant: "destructive",
       });
     } finally {
@@ -41,11 +51,7 @@ const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) =
     }
   };
 
-  const handleClose = () => {
-    setStep("email");
-    setEmail("");
-    onOpenChange(false);
-  };
+  const handleClose = () => onOpenChange(false);
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -76,7 +82,7 @@ const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) =
                 />
               </div>
 
-              <DialogFooter className="flex-col space-y-2">
+              <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
                 <Button type="submit" disabled={isLoading} className="w-full bg-gradient-primary">
                   {isLoading ? "Sending..." : "Send Reset Link"}
                 </Button>
@@ -94,7 +100,7 @@ const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) =
               </div>
               <DialogTitle>Check Your Email</DialogTitle>
               <DialogDescription className="text-center">
-                We've sent password reset instructions to <strong>{email}</strong>
+                If there is an active account for <strong>{email}</strong>, you will receive a link to reset its password.
               </DialogDescription>
             </DialogHeader>
 
@@ -103,11 +109,11 @@ const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) =
                 Didn't receive the email? Check your spam folder or try a different email address.
               </p>
               <p>
-                The reset link will expire in 1 hour for security reasons.
+                The reset link will expire in 24 hours for security reasons.
               </p>
             </div>
 
-            <DialogFooter className="flex-col space-y-2">
+            <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
               <Button 
                 onClick={() => setStep("email")} 
                 variant="outline" 
@@ -117,7 +123,7 @@ const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) =
                 Try Different Email
               </Button>
               <Button onClick={handleClose} className="w-full bg-gradient-primary">
-                Back to Login
+                {closeText}
               </Button>
             </DialogFooter>
           </>

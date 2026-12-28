@@ -1,7 +1,4 @@
 import { Navigation } from '@/components/Navigation';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   Card,
   CardContent,
@@ -9,8 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Calendar,
@@ -19,29 +15,35 @@ import {
   MapPin,
   Phone,
   Mail,
-  Edit,
 } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/user/useCurrentUser';
 import { useWorkLog } from '@/hooks/workLog/useWorkLog';
-import { formatPhoneNumber } from '@/lib/utils';
-import { User } from '@/types/user';
-
-// GET /auth/me incluye las skills del usuario, aunque el tipo User compartido
-// no las declara (otras pantallas usan `skills` con una forma distinta).
-type CurrentUser = User & { skills?: { id: string; name: string }[] | null };
+import { formatPhoneNumber, getInitials } from '@/lib/utils';
+import { formatDate } from '@/lib/formatDate';
+import { PersonalInfoCard } from '@/components/profile/PersonalInfoCard';
+import { SkillsCard } from '@/components/profile/SkillsCard';
 
 const Profile = () => {
   const { data, isLoading, error } = useCurrentUser();
   const { data: worklog = [], isLoading: isWorklogLoading } = useWorkLog();
-  if (isLoading) return <p>Cargando perfil...</p>;
-  if (error) return <p>Error: {error.message}</p>;
+  if (isLoading || error) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <p className="text-center py-8 text-muted-foreground">
+          {error ? 'Error loading your profile' : 'Loading profile...'}
+        </p>
+      </div>
+    );
+  }
 
   // Destructure user from data to avoid user.user syntax
-  const user = data?.user as CurrentUser | undefined;
+  const user = data.user;
 
-  const totalHours = worklog.reduce((sum, entry) => sum + (entry.hours || 0), 0);
-  const eventsAttended = user?.volunteerActivities?.length ?? 0;
-  const skills = user?.skills?.map((skill) => skill.name) ?? [];
+  const totalHours = worklog
+    .filter((entry) => entry.status !== 'rejected')
+    .reduce((sum, entry) => sum + (entry.hours || 0), 0);
+  const eventsAttended = user.volunteerActivities?.length ?? 0;
   const recentActivities = worklog.slice(0, 3).map((entry) => ({
     id: entry.id,
     event: entry.activity?.title || entry.notes,
@@ -66,15 +68,14 @@ const Profile = () => {
             <Card className="shadow-card">
               <CardHeader className="text-center">
                 <Avatar className="w-24 h-24 mx-auto mb-4">
-                  <AvatarImage src="/placeholder.svg" />
                   <AvatarFallback className="text-2xl bg-gradient-primary text-primary-foreground">
-                    {user?.name}
+                    {getInitials(user.name)}
                   </AvatarFallback>
                 </Avatar>
-                <CardTitle className="text-xl">{user?.name}</CardTitle>
+                <CardTitle className="text-xl">{user.name}</CardTitle>
                 <CardDescription>
                   Volunteer since{' '}
-                  {new Date(user?.createdAt || Date.now()).getFullYear()}
+                  {new Date(user.createdAt || Date.now()).getFullYear()}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -97,15 +98,15 @@ const Profile = () => {
                 <div className="space-y-2">
                   <div className="flex items-center space-x-2 text-sm">
                     <Mail className="h-4 w-4 text-muted-foreground" />
-                    <span>{user?.email}</span>
+                    <span>{user.email}</span>
                   </div>
                   <div className="flex items-center space-x-2 text-sm">
                     <Phone className="h-4 w-4 text-muted-foreground" />
-                    <span>{formatPhoneNumber(user?.phone || '')}</span>
+                    <span>{formatPhoneNumber(user.phone || '')}</span>
                   </div>
                   <div className="flex items-center space-x-2 text-sm">
                     <MapPin className="h-4 w-4 text-muted-foreground" />
-                    <span>{`${user?.city || ''}, ${user?.country || ''}`}</span>
+                    <span>{`${user.city || ''}, ${user.country || ''}`}</span>
                   </div>
                 </div>
               </CardContent>
@@ -122,46 +123,7 @@ const Profile = () => {
               </TabsList>
 
               <TabsContent value="personal">
-                <Card className="shadow-card">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle>Personal Information</CardTitle>
-                        <CardDescription>
-                          Update your personal details
-                        </CardDescription>
-                      </div>
-                      <Button variant="outline" size="sm">
-                        <Edit className="h-4 w-4 mr-2" />
-                        Edit
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="firstName">Name</Label>
-                        <Input
-                          id="firstName"
-                          value={user?.name || ''}
-                          readOnly
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input id="email" value={user?.email || ''} readOnly />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="phone">Phone</Label>
-                        <Input
-                          id="phone"
-                          value={formatPhoneNumber(user?.phone || '')}
-                          readOnly
-                        />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                <PersonalInfoCard user={user} />
               </TabsContent>
 
               <TabsContent value="activity">
@@ -175,9 +137,9 @@ const Profile = () => {
                   <CardContent>
                     <div className="space-y-4">
                       {isWorklogLoading ? (
-                        <p className="text-sm text-muted-foreground">Cargando actividad...</p>
+                        <p className="text-sm text-muted-foreground">Loading activity...</p>
                       ) : recentActivities.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Todavía no hay horas registradas.</p>
+                        <p className="text-sm text-muted-foreground">No hours logged yet.</p>
                       ) : (
                         recentActivities.map((activity) => (
                           <div
@@ -191,7 +153,7 @@ const Profile = () => {
                                 <div className="flex items-center space-x-4 text-sm text-muted-foreground">
                                   <span className="flex items-center space-x-1">
                                     <Calendar className="h-3 w-3" />
-                                    <span>{activity.date}</span>
+                                    <span>{formatDate(activity.date, { format: 'medium' })}</span>
                                   </span>
                                   <span className="flex items-center space-x-1">
                                     <Clock className="h-3 w-3" />
@@ -209,39 +171,7 @@ const Profile = () => {
               </TabsContent>
 
               <TabsContent value="skills">
-                <Card className="shadow-card">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle>Skills & Interests</CardTitle>
-                        <CardDescription>
-                          Your volunteer skills and areas of interest
-                        </CardDescription>
-                      </div>
-                      <Button variant="outline" size="sm">
-                        <Edit className="h-4 w-4 mr-2" />
-                        Edit Skills
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex flex-wrap gap-2">
-                      {skills.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No hay skills asignadas todavía.</p>
-                      ) : (
-                        skills.map((skill) => (
-                          <Badge
-                            key={skill}
-                            variant="secondary"
-                            className="px-3 py-1"
-                          >
-                            {skill}
-                          </Badge>
-                        ))
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
+                <SkillsCard skills={user.skills ?? []} />
               </TabsContent>
             </Tabs>
           </div>

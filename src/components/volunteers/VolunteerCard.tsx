@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { User } from '@/types/user';
 import formatDate from '@/lib/formatDate';
-import { cn } from '@/lib/utils';
+import { cn, getInitials } from '@/lib/utils';
 
 interface VolunteerCardProps {
   volunteer: User;
@@ -50,17 +50,13 @@ export const VolunteerCard: React.FC<VolunteerCardProps> = ({
       <CardHeader>
         <div className="flex items-center space-x-4">
           <Avatar className="h-12 w-12">
-            <AvatarImage src="/placeholder.svg" />
             <AvatarFallback className="bg-gradient-primary text-primary-foreground">
-              {volunteer.name
-                .split(' ')
-                .map((n) => n[0])
-                .join('')}
+              {getInitials(volunteer.name)}
             </AvatarFallback>
           </Avatar>
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <CardTitle className="text-lg">{volunteer.name}</CardTitle>
-            <CardDescription className="flex items-center gap-2">
+            <CardDescription className="break-all">
               {volunteer.email}
             </CardDescription>
             <Badge
@@ -78,7 +74,7 @@ export const VolunteerCard: React.FC<VolunteerCardProps> = ({
           <div className="flex items-center space-x-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost" size="sm" aria-label={`Actions for ${volunteer.name}`}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -87,7 +83,10 @@ export const VolunteerCard: React.FC<VolunteerCardProps> = ({
                   <Mail className="h-4 w-4 mr-2" />
                   Send Email
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onContact(volunteer, 'phone')}>
+                <DropdownMenuItem
+                  disabled={!volunteer.phone}
+                  onClick={() => onContact(volunteer, 'phone')}
+                >
                   <Phone className="h-4 w-4 mr-2" />
                   Call
                 </DropdownMenuItem>

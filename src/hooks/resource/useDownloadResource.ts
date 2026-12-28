@@ -1,14 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { downloadDocument } from '@/services/resourceService'; // tu service ya hecho
-import { useToast } from '@/components/ui/use-toast'; // ajusta la ruta
-import { Resource } from '@/types/resource';
+import { downloadDocument } from '@/services/resourceService';
+import { useToast } from '@/hooks/use-toast';
 
 export default function useDownloadResource() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (resource: Resource) => downloadDocument(resource.id), 
+    mutationFn: downloadDocument, 
     onMutate: (resource) => {
       toast({
         title: 'Download Started',

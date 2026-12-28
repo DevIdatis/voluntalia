@@ -38,9 +38,19 @@ Antes de iniciar, asegúrate de tener instalado:
    ```
    (puerto configurado en `vite.config.ts`; usa el que indique tu terminal si lo has cambiado)
 
+4. Comprobaciones antes de subir cambios:
+   ```bash
+   npm run lint
+   npm run typecheck
+   npm test
+   npm run build
+   ```
+
 ---
 
 ## 📌 Notas
+- La sesión se renueva sola cuando caduca el token de acceso. Con "Remember me" se conserva al cerrar el navegador; sin marcarlo, dura lo que la pestaña.
+- El restablecimiento de contraseña por correo necesita que la API tenga configurado el proveedor de correo.
 - Asegúrate de que la **API de VoluntALIA** esté corriendo antes de usar el frontend para que pueda conectarse correctamente.
 - La URL de la API se configura por entorno: `.env.development` (apunta directo a `http://localhost:4000`) y `.env.production` (usa la ruta relativa `/api`, que Nginx redirige al contenedor de la API — ver `nginx.conf`).
 

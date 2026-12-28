@@ -20,6 +20,7 @@ import { SearchFilterBar } from '@/components/common/SearchFilterBar';
 import { FormModal } from '@/components/common/FormModal';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useActivitiesPage } from '@/hooks/pages/useActivitiesPage';
+import { formatDate, todayISO } from '@/lib/formatDate';
 import { ManageSkillsModal } from '@/components/modals/ManageSkillsModal';
 import {
   Pagination,
@@ -35,6 +36,7 @@ export default function Activities() {
   const {
     // Data
     isLoading,
+    error,
     stats,
     data: activities,
 
@@ -115,6 +117,10 @@ export default function Activities() {
             <div className="flex justify-center items-center py-8">
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
+          ) : error ? (
+            <p className="text-center text-destructive py-8">
+              Error loading activities
+            </p>
           ) : searchAndFilter.filteredData.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-muted-foreground">
@@ -129,6 +135,7 @@ export default function Activities() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Description</TableHead>
+                  <TableHead>Date</TableHead>
                   <TableHead>Volunteers</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -153,16 +160,24 @@ export default function Activities() {
                         </span>
                       )}
                     </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="default"
-                        onClick={() => handleShowVolunteers(activity)}
-                      >
-                        {activity.totalVolunteers}
-                      </Badge>
+                    <TableCell className="whitespace-nowrap">
+                      {formatDate(activity.date, { format: 'medium' })}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary">Active</Badge>
+                      <button
+                        type="button"
+                        onClick={() => handleShowVolunteers(activity)}
+                        aria-label={`Show volunteers for ${activity.title}`}
+                      >
+                        <Badge variant="default">
+                          {activity.totalVolunteers}
+                        </Badge>
+                      </button>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">
+                        {activity.date >= todayISO() ? 'Upcoming' : 'Finished'}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-2 justify-end">
@@ -170,6 +185,7 @@ export default function Activities() {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleEdit(activity)}
+                          aria-label={`Edit ${activity.title}`}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
@@ -177,6 +193,7 @@ export default function Activities() {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDelete(activity)}
+                          aria-label={`Delete ${activity.title}`}
                           className="text-red-600 hover:text-red-700"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -262,6 +279,20 @@ export default function Activities() {
             )}
           </div>
           <div>
+            <Label htmlFor="date">Date *</Label>
+            <Input
+              id="date"
+              type="date"
+              value={form.formData.date}
+              onChange={(e) => form.updateField('date', e.target.value)}
+            />
+            {form.errors.date && (
+              <p className="text-sm text-destructive mt-1">
+                {form.errors.date}
+              </p>
+            )}
+          </div>
+          <div>
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
@@ -302,6 +333,20 @@ export default function Activities() {
             )}
           </div>
           <div>
+            <Label htmlFor="edit-date">Date *</Label>
+            <Input
+              id="edit-date"
+              type="date"
+              value={form.formData.date}
+              onChange={(e) => form.updateField('date', e.target.value)}
+            />
+            {form.errors.date && (
+              <p className="text-sm text-destructive mt-1">
+                {form.errors.date}
+              </p>
+            )}
+          </div>
+          <div>
             <Label htmlFor="edit-description">Description</Label>
             <Textarea
               id="edit-description"
@@ -325,14 +370,19 @@ export default function Activities() {
           showVolunteersModal.closeModal();
           handleModalClose();
         }}
-        title={`VOLUNTEERS FOR ${showVolunteersModal.data?.title}`}
+        title={`Volunteers for ${showVolunteersModal.data?.title ?? ''}`}
         submitText="Close"
       >
         <div className="space-y-4">
           <div>
             <div className="my-6 max-w-md">
               <div className="max-h-60 overflow-y-auto">
-                {showVolunteersModal.data?.volunteers.map((volunteer) => (
+                {!showVolunteersModal.data?.volunteers?.length && (
+                  <p className="text-sm text-muted-foreground">
+                    No volunteers assigned yet.
+                  </p>
+                )}
+                {showVolunteersModal.data?.volunteers?.map((volunteer) => (
                   <div
                     key={volunteer.id}
                     className="py-1 grid grid-cols-2 px-2 border-b last:border-0 hover:bg-accent/10"

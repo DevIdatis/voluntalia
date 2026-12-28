@@ -10,6 +10,7 @@ export const useCreateUser = (): UseMutationResult<User, Error, CreateUserDTO> =
     mutationFn: createUser,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
     },
   });
 };

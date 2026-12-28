@@ -3,13 +3,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Clock, Plus, Edit, Trash2, Award } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Clock, Plus, Edit, Trash2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { PageLayout } from "@/components/common/PageLayout";
 import { StatsGrid } from "@/components/common/StatsGrid";
 import { SearchFilterBar } from "@/components/common/SearchFilterBar";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { formatDate } from "@/lib/formatDate";
 import { Spinner } from "@/components/Spinner";
 import { useHoursPage } from "@/hooks/pages/useHoursPage";
 
@@ -28,6 +30,7 @@ const Hours: React.FC = () => {
     
     // Modal and form
     logHoursModal,
+    confirmDialog,
     form,
     editingEntry,
     
@@ -35,7 +38,8 @@ const Hours: React.FC = () => {
     handleSubmitHours,
     handleEditEntry,
     handleDeleteEntry,
-    handleModalClose,
+    handleLogHours,
+    closeForm,
     
     // Loading states
     isSubmitting
@@ -48,7 +52,11 @@ const Hours: React.FC = () => {
       </div>
     );
 
-  if (error) return <p style={{ color: "red" }}>Error loading hours</p>;
+  if (error) return (
+      <PageLayout title="Volunteer Hours">
+        <p className="text-destructive">Error loading hours</p>
+      </PageLayout>
+    );
 
   return (
     <div className="min-h-screen bg-background">
@@ -69,101 +77,104 @@ const Hours: React.FC = () => {
           filterOptions={filterOptions}
           filterPlaceholder="All Status"
           actions={
-            <Dialog open={logHoursModal.isOpen} onOpenChange={logHoursModal.toggleModal}>
-              <DialogTrigger asChild>
-                <Button className="bg-gradient-primary hover:shadow-hover transition-smooth">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Log Hours
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle>{editingEntry ? "Edit Hours" : "Log Volunteer Hours"}</DialogTitle>
-                  <DialogDescription>
-                    {editingEntry ? "Update your hour entry" : "Record your volunteer time for approval"}
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="date">Week Start Date</Label>
-                    <Input
-                      id="date"
-                      type="date"
-                      value={form.formData.date}
-                      onChange={(e) => form.updateField('date', e.target.value)}
-                    />
+            <>
+              <Button
+                onClick={handleLogHours}
+                className="bg-gradient-primary hover:shadow-hover transition-smooth"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Log Hours
+              </Button>
+              <Dialog open={logHoursModal.isOpen} onOpenChange={(open) => !open && closeForm()}>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>{editingEntry ? "Edit Hours" : "Log Volunteer Hours"}</DialogTitle>
+                    <DialogDescription>
+                      {editingEntry ? "Update your hour entry" : "Record your volunteer time for approval"}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="date">Week Start Date</Label>
+                      <Input
+                        id="date"
+                        type="date"
+                        value={form.formData.date}
+                        onChange={(e) => form.updateField('date', e.target.value)}
+                      />
+                      {form.errors.date && (
+                        <p className="text-sm text-destructive">{form.errors.date}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hours">Hours Worked</Label>
+                      <Input
+                        id="hours"
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        max="168"
+                        placeholder="e.g. 4.5"
+                        value={form.formData.hours}
+                        onChange={(e) => form.updateField('hours', e.target.value)}
+                      />
+                      {form.errors.hours && (
+                        <p className="text-sm text-destructive">{form.errors.hours}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="activity">Activity (Optional)</Label>
+                      <Select
+                        value={form.formData.activity?.id ? String(form.formData.activity.id) : 'none'}
+                        onValueChange={(value) =>
+                          form.updateField('activity',
+                            value === 'none'
+                              ? null
+                              : activities.find((a) => String(a.id) === value) ?? null
+                          )
+                        }
+                      >
+                        <SelectTrigger id="activity">
+                          <SelectValue placeholder="Select an activity" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No specific activity</SelectItem>
+                          {activities.map((act) => (
+                            <SelectItem key={act.id} value={String(act.id)}>
+                              {act.title}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="description">Description</Label>
+                      <Textarea
+                        id="description"
+                        placeholder="Describe what you did during your volunteer time..."
+                        value={form.formData.description}
+                        onChange={(e) => form.updateField('description', e.target.value)}
+                        rows={3}
+                      />
+                      {form.errors.description && (
+                        <p className="text-sm text-destructive">{form.errors.description}</p>
+                      )}
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="hours">Hours Worked</Label>
-                    <Input
-                      id="hours"
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      max="168"
-                      placeholder="e.g. 4.5"
-                      value={form.formData.hours}
-                      onChange={(e) => form.updateField('hours', e.target.value)}
-                    />
-                    {form.errors.hours && (
-                      <p className="text-sm text-destructive">{form.errors.hours}</p>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="activity">Activity (Optional)</Label>
-                    <Select
-                      value={form.formData.activity?.id ? String(form.formData.activity.id) : 'none'}
-                      onValueChange={(value) =>
-                        form.updateField('activity',
-                          value === 'none'
-                            ? null
-                            : activities.find((a) => String(a.id) === value) ?? null
-                        )
-                      }
+                  <DialogFooter>
+                    <Button variant="outline" onClick={closeForm}>
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={handleSubmitHours}
+                      disabled={isSubmitting}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select an activity" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">No specific activity</SelectItem>
-                        {activities.map((act) => (
-                          <SelectItem key={act.id} value={String(act.id)}>
-                            {act.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                      id="description"
-                      placeholder="Describe what you did during your volunteer time..."
-                      value={form.formData.description}
-                      onChange={(e) => form.updateField('description', e.target.value)}
-                      rows={3}
-                    />
-                    {form.errors.description && (
-                      <p className="text-sm text-destructive">{form.errors.description}</p>
-                    )}
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => {
-                    logHoursModal.closeModal();
-                    handleModalClose();
-                  }}>
-                    Cancel
-                  </Button>
-                  <Button 
-                    onClick={handleSubmitHours}
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? "Logging..." : (editingEntry ? "Update Hours" : "Log Hours")}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+                      {isSubmitting ? "Saving..." : (editingEntry ? "Update Hours" : "Log Hours")}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </>
           }
           className="mb-6"
         />
@@ -177,10 +188,10 @@ const Hours: React.FC = () => {
                   <div>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <Clock className="h-5 w-5 text-primary" />
-                      {entry.hours} {entry.hours === 1 ? 'hour' : 'hours'} - {new Date(entry.weekStart).toLocaleDateString()}
+                      {entry.hours} {entry.hours === 1 ? 'hour' : 'hours'} - {formatDate(entry.weekStart, { format: 'medium' })}
                     </CardTitle>
                     <CardDescription className="mt-1">
-                      {entry.activity && `• ${entry.activity.description || entry.activity}`}
+                      {entry.activity && `• ${entry.activity.title}`}
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-2">
@@ -197,6 +208,7 @@ const Hours: React.FC = () => {
                       variant="ghost" 
                       size="sm"
                       onClick={() => handleEditEntry(entry)}
+                      aria-label="Edit entry"
                       disabled={entry.status === 'approved'}
                     >
                       <Edit className="h-4 w-4" />
@@ -204,7 +216,8 @@ const Hours: React.FC = () => {
                     <Button 
                       variant="ghost" 
                       size="sm"
-                      onClick={() => handleDeleteEntry(entry.id)}
+                      onClick={() => handleDeleteEntry(entry)}
+                      aria-label="Delete entry"
                       disabled={entry.status === 'approved'}
                       className="text-destructive hover:text-destructive"
                     >
@@ -225,13 +238,13 @@ const Hours: React.FC = () => {
             <CardContent className="p-8 text-center">
               <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-lg font-medium mb-2">
-                {searchAndFilter.searchTerm || searchAndFilter.filters.status !== 'all' 
+                {searchAndFilter.searchTerm || (searchAndFilter.filters.status ?? 'all') !== 'all' 
                   ? "No hours found" 
                   : "No hours logged yet"
                 }
               </p>
               <p className="text-muted-foreground">
-                {searchAndFilter.searchTerm || searchAndFilter.filters.status !== 'all'
+                {searchAndFilter.searchTerm || (searchAndFilter.filters.status ?? 'all') !== 'all'
                   ? "Try adjusting your search or filter criteria."
                   : "Start by logging your first volunteer hours!"
                 }
@@ -239,6 +252,17 @@ const Hours: React.FC = () => {
             </CardContent>
           </Card>
         )}
+        <ConfirmDialog
+          isOpen={confirmDialog.isOpen}
+          onClose={confirmDialog.hideDialog}
+          onConfirm={confirmDialog.handleConfirm}
+          isLoading={confirmDialog.isConfirming}
+          title={confirmDialog.data?.title ?? ''}
+          description={confirmDialog.data?.description ?? ''}
+          confirmText={confirmDialog.data?.confirmText}
+          cancelText={confirmDialog.data?.cancelText}
+          variant={confirmDialog.data?.variant}
+        />
       </PageLayout>
     </div>
   );

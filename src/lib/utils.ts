@@ -123,3 +123,17 @@ export function formatPhoneNumber(phoneNumber: string): string {
   // If all else fails, return original
   return phoneNumber;
 }
+
+export function formatFileSize(bytes: number | null | undefined): string {
+  if (!bytes) return '0 Bytes';
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), sizes.length - 1);
+  return `${parseFloat((bytes / 1024 ** i).toFixed(2))} ${sizes[i]}`;
+}
+
+/** Iniciales de un nombre, como mucho dos ("Ana María López" -> "AL"). */
+export function getInitials(name = ''): string {
+  const words = name.split(' ').filter(Boolean);
+  const initials = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return initials.map((word) => word[0].toUpperCase()).join('');
+}

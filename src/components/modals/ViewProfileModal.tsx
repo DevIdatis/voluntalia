@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +8,12 @@ import { User, Mail, Calendar, Activity, Award, Clock, Check, X } from "lucide-r
 import { User as UserType } from "@/types/user";
 import { useWorkLogsForUser } from "@/hooks/workLog/useWorkLogsForUser";
 import { useUpdateWorklogStatus } from "@/hooks/workLog/useUpdateWorklogStatus";
+import { getApiErrorMessage } from "@/lib/apiError";
+import { formatDate as formatShortDate, todayISO } from "@/lib/formatDate";
+import { getInitials } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+
+const formatDate = (date: string) => formatShortDate(date, { format: "long" });
 
 interface ViewProfileModalProps {
   isOpen: boolean;
@@ -24,24 +29,21 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
   const { toast } = useToast();
   const { data: worklog = [] } = useWorkLogsForUser(volunteer?.id, isOpen);
   const updateStatus = useUpdateWorklogStatus();
-  const totalHours = worklog.reduce((sum, entry) => sum + (entry.hours || 0), 0);
+  const totalHours = worklog
+    .filter((entry) => entry.status !== "rejected")
+    .reduce((sum, entry) => sum + (entry.hours || 0), 0);
 
   if (!volunteer) return null;
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
+  const upcomingActivities =
+    volunteer.volunteerActivities?.filter((activity) => activity.date >= todayISO()).length ?? 0;
 
   const handleReview = async (id: string, status: "approved" | "rejected") => {
     try {
       await updateStatus.mutateAsync({ id, status });
       toast({ title: status === "approved" ? "Hours approved" : "Hours rejected" });
-    } catch {
-      toast({ title: "Error", description: "Could not update the entry.", variant: "destructive" });
+    } catch (error) {
+      toast({ title: "Error", description: getApiErrorMessage(error, "Could not update the entry."), variant: "destructive" });
     }
   };
 
@@ -71,9 +73,8 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
           {/* Profile Header */}
           <div className="flex items-center space-x-4">
             <Avatar className="h-20 w-20">
-              <AvatarImage src="/placeholder.svg" />
               <AvatarFallback className="bg-gradient-primary text-primary-foreground text-xl">
-                {volunteer.name.split(' ').map(n => n[0]).join('')}
+                {getInitials(volunteer.name)}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1">
@@ -82,6 +83,13 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                 <Mail className="h-4 w-4 text-muted-foreground" />
                 <span className="text-muted-foreground">{volunteer.email}</span>
               </div>
+              {volunteer.skills?.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {volunteer.skills.map((skill) => (
+                    <Badge key={skill.id} variant="outline">{skill.name}</Badge>
+                  ))}
+                </div>
+              )}
               <div className="flex items-center space-x-2 mt-2">
                 <Badge className={getRoleColor(volunteer.role)}>
                   {volunteer.role || 'Volunteer'}
@@ -144,7 +152,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                         )}
                       </div>
                       <Badge variant="secondary" className="ml-2">
-                        Active
+                        {formatDate(activity.date)}
                       </Badge>
                     </div>
                   ))}
@@ -195,6 +203,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                             className="text-soft-green hover:text-soft-green"
                             disabled={updateStatus.isPending}
                             onClick={() => handleReview(entry.id, 'approved')}
+                            aria-label="Approve hours"
                           >
                             <Check className="h-4 w-4" />
                           </Button>
@@ -204,6 +213,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                             className="text-destructive hover:text-destructive"
                             disabled={updateStatus.isPending}
                             onClick={() => handleReview(entry.id, 'rejected')}
+                            aria-label="Reject hours"
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -252,8 +262,8 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                 <div className="flex items-center space-x-3">
                   <Activity className="h-8 w-8 text-soft-green" />
                   <div>
-                    <p className="text-2xl font-bold text-foreground">{volunteer.volunteerActivities?.length || 0}</p>
-                    <p className="text-sm text-muted-foreground">Active Tasks</p>
+                    <p className="text-2xl font-bold text-foreground">{upcomingActivities}</p>
+                    <p className="text-sm text-muted-foreground">Upcoming Activities</p>
                   </div>
                 </div>
               </CardContent>

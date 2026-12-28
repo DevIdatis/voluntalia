@@ -32,7 +32,7 @@ export const ConfirmDeactivateDialog: React.FC<
           <AlertDialogDescription>
             Are you sure you want to {action} <strong>{volunteerName}</strong>?{' '}
             {isActive
-              ? 'This user be marked as inactive but their data will be preserved.'
+              ? 'They will lose access immediately, but their data will be preserved.'
               : 'They will be marked as active and can participate in activities again.'}
           </AlertDialogDescription>
         </AlertDialogHeader>

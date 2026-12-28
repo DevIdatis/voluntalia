@@ -17,9 +17,11 @@ import {
 } from "@/components/ui/form";
 import { Eye, EyeOff } from "lucide-react";
 import { loginUser } from "@/services/authService";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { Logo } from "@/components/Logo";
+import { getApiErrorMessage } from "@/lib/apiError";
 import ForgotPasswordModal from "@/components/modals/ForgotPasswordModal";
 
 const loginSchema = z.object({
@@ -39,12 +41,10 @@ const Login = () => {
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-
-  const src_voluntalia_logo = "public/voluntalia_thumbnail_" + localStorage.getItem('theme') + ".png";
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -55,26 +55,28 @@ const Login = () => {
     setIsLoading(true);
     try {
       const data = await loginUser(values);
-      login(data);
+      login(data, rememberMe);
       navigate("/");
     } catch (err) {
       toast({
         variant: "destructive",
         title: "Login failed",
         duration: 3000,
-        description: err.response?.data?.error || "Invalid credentials",
+        description: getApiErrorMessage(err, "Could not sign in. Please try again."),
       });
     } finally {
       setIsLoading(false);
     }
   };
 
+  if (isAuthenticated) return <Navigate to="/" replace />;
+
   return (
     <div className="min-h-screen bg-gradient-soft flex items-center justify-center px-4">
       <Card className="w-full max-w-md shadow-card">
         <CardHeader className="text-center space-y-4">
           <div className="space-y-2">
-            <img src={src_voluntalia_logo}></img>
+            <Logo />
           </div>
           <CardDescription>
             Sign in to access your volunteer dashboard
@@ -123,6 +125,7 @@ const Login = () => {
                         size="sm"
                         className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                         onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" />

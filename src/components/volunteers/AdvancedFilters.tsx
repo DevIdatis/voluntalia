@@ -1,76 +1,73 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AdvancedFilterValues } from "@/lib/volunteerFilters";
 
 interface AdvancedFiltersProps {
-  skillFilter: string;
-  onSkillFilterChange: (value: string) => void;
-  hoursRange: string;
-  onHoursRangeChange: (value: string) => void;
-  eventsRange: string;
-  onEventsRangeChange: (value: string) => void;
-  joinDateFilter: string;
-  onJoinDateFilterChange: (value: string) => void;
+  value: AdvancedFilterValues;
+  onChange: (value: AdvancedFilterValues) => void;
+  /** Años en los que se ha unido alguien, del más reciente al más antiguo */
+  joinYears: number[];
 }
 
-export const AdvancedFilters: React.FC<AdvancedFiltersProps> = ({
-  skillFilter,
-  onSkillFilterChange,
-  hoursRange,
-  onHoursRangeChange,
-  eventsRange,
-  onEventsRangeChange,
-  joinDateFilter,
-  onJoinDateFilterChange
-}) => {
+export const AdvancedFilters: React.FC<AdvancedFiltersProps> = ({ value, onChange, joinYears }) => {
+  const filters: { key: keyof AdvancedFilterValues; label: string; options: [string, string][] }[] = [
+    {
+      key: "role",
+      label: "Role",
+      options: [
+        ["all", "All Roles"],
+        ["VOLUNTEER", "Volunteer"],
+        ["COORDINATOR", "Coordinator"],
+        ["LEGAL", "Legal"],
+      ],
+    },
+    {
+      key: "hours",
+      label: "Hours",
+      options: [
+        ["all", "All Hours"],
+        ["0-50", "0-50 hours"],
+        ["50-100", "51-100 hours"],
+        ["100-200", "101-200 hours"],
+        ["200-", "200+ hours"],
+      ],
+    },
+    {
+      key: "events",
+      label: "Events",
+      options: [
+        ["all", "All Events"],
+        ["0-10", "0-10 events"],
+        ["10-20", "11-20 events"],
+        ["20-", "20+ events"],
+      ],
+    },
+    {
+      key: "joined",
+      label: "Join date",
+      options: [
+        ["all", "All Periods"],
+        ["recent", "Last 3 months"],
+        ...joinYears.map((year): [string, string] => [String(year), String(year)]),
+      ],
+    },
+  ];
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-border">
-      <Select value={skillFilter} onValueChange={onSkillFilterChange}>
-        <SelectTrigger>
-          <SelectValue placeholder="Filter by Role" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Roles</SelectItem>
-          <SelectItem value="admin">Admin</SelectItem>
-          <SelectItem value="volunteer">Volunteer</SelectItem>
-          <SelectItem value="coordinator">Coordinator</SelectItem>
-        </SelectContent>
-      </Select>
-
-      <Select value={hoursRange} onValueChange={onHoursRangeChange}>
-        <SelectTrigger>
-          <SelectValue placeholder="Hours Range" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Hours</SelectItem>
-          <SelectItem value="0-50">0-50 hours</SelectItem>
-          <SelectItem value="51-100">51-100 hours</SelectItem>
-          <SelectItem value="101-200">101-200 hours</SelectItem>
-          <SelectItem value="201+">200+ hours</SelectItem>
-        </SelectContent>
-      </Select>
-
-      <Select value={eventsRange} onValueChange={onEventsRangeChange}>
-        <SelectTrigger>
-          <SelectValue placeholder="Events Range" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Events</SelectItem>
-          <SelectItem value="0-10">0-10 events</SelectItem>
-          <SelectItem value="11-20">11-20 events</SelectItem>
-          <SelectItem value="21+">20+ events</SelectItem>
-        </SelectContent>
-      </Select>
-
-      <Select value={joinDateFilter} onValueChange={onJoinDateFilterChange}>
-        <SelectTrigger>
-          <SelectValue placeholder="Join Date" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Periods</SelectItem>
-          <SelectItem value="recent">Last 3 months</SelectItem>
-          <SelectItem value="2023">2023</SelectItem>
-          <SelectItem value="2022">2022</SelectItem>
-        </SelectContent>
-      </Select>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {filters.map(({ key, label, options }) => (
+        <Select key={key} value={value[key]} onValueChange={(option) => onChange({ ...value, [key]: option })}>
+          <SelectTrigger aria-label={label}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map(([option, text]) => (
+              <SelectItem key={option} value={option}>
+                {text}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ))}
     </div>
   );
 };

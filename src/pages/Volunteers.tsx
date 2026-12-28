@@ -42,14 +42,9 @@ const Volunteers: React.FC = () => {
     setSearchTerm,
     filters,
     setMainFilter,
-    skillFilter,
-    setSkillFilter,
-    hoursRange,
-    setHoursRange,
-    eventsRange,
-    setEventsRange,
-    joinDateFilter,
-    setJoinDateFilter,
+    advancedFilters,
+    setAdvancedFilters,
+    joinYears,
     showAdvancedFilters,
     setShowAdvancedFilters,
     clearAllFilters,
@@ -89,7 +84,11 @@ const Volunteers: React.FC = () => {
   }
 
   if (error) {
-    return <p style={{ color: 'red' }}>Error loading volunteers</p>;
+    return (
+      <PageLayout title="Volunteers">
+        <p className="text-destructive">Error loading volunteers</p>
+      </PageLayout>
+    );
   }
 
   const filterOptions = [
@@ -117,7 +116,7 @@ const Volunteers: React.FC = () => {
         filterPlaceholder="Status"
         className="mb-6"
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
@@ -141,14 +140,9 @@ const Volunteers: React.FC = () => {
         <Card className="shadow-card mb-6">
           <CardContent className="p-6">
             <AdvancedFilters
-              skillFilter={skillFilter}
-              onSkillFilterChange={setSkillFilter}
-              hoursRange={hoursRange}
-              onHoursRangeChange={setHoursRange}
-              eventsRange={eventsRange}
-              onEventsRangeChange={setEventsRange}
-              joinDateFilter={joinDateFilter}
-              onJoinDateFilterChange={setJoinDateFilter}
+              value={advancedFilters}
+              onChange={setAdvancedFilters}
+              joinYears={joinYears}
             />
           </CardContent>
         </Card>
@@ -157,8 +151,8 @@ const Volunteers: React.FC = () => {
       {/* Filter Summary */}
       <div className="flex items-center justify-between text-sm text-muted-foreground mb-6">
         <span>
-          Showing {startIndex + 1}-{Math.min(startIndex + 6, totalItems)} of{' '}
-          {totalItems} volunteers
+          Showing {totalItems === 0 ? 0 : startIndex + 1}-
+          {startIndex + volunteers.length} of {totalItems} volunteers
         </span>
         {hasActiveFilters() && (
           <Button variant="ghost" size="sm" onClick={clearAllFilters}>

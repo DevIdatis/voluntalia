@@ -7,7 +7,7 @@ import { useActivities } from "@/hooks/activity/useActivities";
 import { useWorkLog } from "@/hooks/workLog/useWorkLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { isVolunteer } from "@/config/permissions";
-import { formatDate } from "@/lib/formatDate";
+import { formatDate, todayISO } from "@/lib/formatDate";
 
 export const DashboardContent = () => {
   const navigate = useNavigate();
@@ -20,12 +20,12 @@ export const DashboardContent = () => {
   const activitiesDestination = isVolunteer(user?.role) ? "/profile" : "/activities";
 
   const upcomingActivities = activities
-    .filter((a) => a.date && new Date(a.date) >= new Date(new Date().toDateString()))
-    .sort((a, b) => new Date(a.date as Date).getTime() - new Date(b.date as Date).getTime())
+    .filter((a) => a.date >= todayISO())
+    .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 3);
 
   const recentWorklog = [...worklog]
-    .sort((a, b) => new Date(b.weekStart).getTime() - new Date(a.weekStart).getTime())
+    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
     .slice(0, 3);
 
   return (
@@ -62,7 +62,10 @@ export const DashboardContent = () => {
                     )}
                     <div className="flex items-center space-x-2">
                       <Users className="h-4 w-4" />
-                      <span>{activity.volunteers?.length ?? 0} volunteers signed up</span>
+                      <span>
+                        {activity.totalVolunteers ?? 0}{' '}
+                        {activity.totalVolunteers === 1 ? 'volunteer' : 'volunteers'} signed up
+                      </span>
                     </div>
                   </div>
                 </div>

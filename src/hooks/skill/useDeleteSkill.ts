@@ -8,6 +8,8 @@ export const useDeleteSkill = () => {
     mutationFn: (id: string) => deleteSkill(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["skills"] });
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
     },
   });
 };

@@ -1,7 +1,10 @@
 export const ENDPOINTS = {
   USERS: '/users',
-  POSTS: '/posts',
+  MY_PROFILE: '/users/me',
   LOGIN: '/auth/login',
+  LOGOUT: '/auth/logout',
+  REFRESH: '/auth/refresh',
+  FORGOT_PASSWORD: '/auth/forgot-password',
   ME: '/auth/me',
   REGISTER: '/auth/register',
   RESET_PASSWORD: '/auth/reset-password',
@@ -11,5 +14,5 @@ export const ENDPOINTS = {
   RESOURCE: '/document',
   NOTIFICATIONS: '/notification',
   USER_PREFERENCES: '/users/me/preferences',
-  STATS: 'dashboard/stats',
+  STATS: '/dashboard/stats',
 };

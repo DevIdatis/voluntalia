@@ -21,10 +21,10 @@ Usuario estándar que participa en actividades. Tiene acceso limitado a sus prop
 | **Profile** | `/profile` | ✅ Su propio perfil | ✅ Su propio perfil | Ambos pueden editar su perfil |
 | **Volunteers** | `/volunteers` | ✅ Ver/gestionar todos | ❌ Sin acceso | Solo COORDINATOR |
 | **Activities** | `/activities` | ✅ CRUD completo | ❌ Sin acceso | Solo COORDINATOR puede crear/editar |
-| **Hours** | `/hours` | ✅ Ver todas las horas | ✅ Ver solo sus horas | Filtrado por usuario |
-| **Resources** | `/resources` | ✅ Gestionar recursos | ❌ Sin acceso | Solo COORDINATOR |
+| **Hours** | `/hours` | ✅ Sus horas | ✅ Sus horas | COORDINATOR revisa las de los demás desde el perfil del voluntario |
+| **Resources** | `/resources` | ✅ Gestionar recursos | ❌ Sin acceso | Cada COORDINATOR ve el botón de borrar en los recursos que ha subido |
 | **Notifications** | `/notifications` | ✅ Enviar/recibir | ❌ Sin acceso | Solo COORDINATOR puede enviar |
-| **Settings** | `/settings` | ✅ Configuración global | ❌ Sin acceso | Solo COORDINATOR |
+| **Settings** | `/settings` | ✅ Su propia configuración | ❌ Sin acceso | Solo COORDINATOR |
 
 ---
 

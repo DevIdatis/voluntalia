@@ -8,28 +8,15 @@ export const getSkills = async (): Promise<Skill[]> => {
 };
 
 export const createSkill = async (skill: CreateSkillDTO): Promise<Skill> => {
-  const response = await api.post<Skill>(`${ENDPOINTS.SKILLS}/create`, skill);
-  return response.data;
+  const response = await api.post<{ skill: Skill }>(`${ENDPOINTS.SKILLS}/create`, skill);
+  return response.data.skill;
 };
 
 export const updateSkill = async (id: string, skill: CreateSkillDTO): Promise<Skill> => {
-  const response = await api.put<Skill>(`${ENDPOINTS.SKILLS}/update/${id}`, skill);
-  return response.data;
+  const response = await api.put<{ skill: Skill }>(`${ENDPOINTS.SKILLS}/update/${id}`, skill);
+  return response.data.skill;
 };
 
 export const deleteSkill = async (id: string): Promise<void> => {
   await api.delete(`${ENDPOINTS.SKILLS}/delete/${id}`);
-};
-
-export const getUserSkills = async (userId: string): Promise<Skill[]> => {
-  const response = await api.get<{ skills: Skill[] }>(`${ENDPOINTS.USERS}/${userId}/skills`);
-  return response.data.skills;
-};
-
-export const assignSkillToUser = async (userId: string, skillId: string): Promise<void> => {
-  await api.post(`${ENDPOINTS.USERS}/${userId}/skills`, { skillId });
-};
-
-export const removeSkillFromUser = async (userId: string, skillId: string): Promise<void> => {
-  await api.delete(`${ENDPOINTS.USERS}/${userId}/skills/${skillId}`);
 };

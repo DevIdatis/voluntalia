@@ -1,11 +1,11 @@
 import { useState, useCallback } from 'react';
 
-export interface UseModalOptions<T = any> {
+export interface UseModalOptions<T = undefined> {
   onClose?: () => void;
   onOpen?: (data?: T) => void;
 }
 
-export const useModal = <T = any>(options: UseModalOptions<T> = {}) => {
+export const useModal = <T = undefined>(options: UseModalOptions<T> = {}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [data, setData] = useState<T | null>(null);
@@ -15,7 +15,7 @@ export const useModal = <T = any>(options: UseModalOptions<T> = {}) => {
       setData(modalData || null);
       setIsOpen(true);
       options.onOpen?.(modalData);
-      setIsEdit(isEdit);
+      setIsEdit(isEdit ?? false);
     },
     [options]
   );

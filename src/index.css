@@ -76,6 +76,8 @@ All colors MUST be HSL.
   }
 
   .dark {
+    color-scheme: dark;
+
     /* Using Flowbite-inspired lighter dark colors */
     --background: 217 33% 17%; /* Gray 800: #1F2937 */
     --foreground: 210 20% 98%;

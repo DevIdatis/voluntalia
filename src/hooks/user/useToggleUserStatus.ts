@@ -9,6 +9,7 @@ export const useToggleUserStatus = () => {
     mutationFn: (id: string) => toggleUserStatus(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboardStats'] });
     },
   });
 };

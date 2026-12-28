@@ -3,15 +3,20 @@ import { useMutation, UseMutationResult, useQueryClient } from '@tanstack/react-
 import { CreateResourceWithFileDTO, Resource } from '@/types/resource';
 import { uploadResourceWithFile } from '@/services/resourceService';
 
+type UploadVariables = CreateResourceWithFileDTO & {
+  onProgress?: (percentage: number) => void;
+};
+
 export const useUploadResource = (): UseMutationResult<
   Resource,
   Error,
-  CreateResourceWithFileDTO
+  UploadVariables
 > => {
   const queryClient = useQueryClient();
 
-  return useMutation<Resource, Error, CreateResourceWithFileDTO>({
-    mutationFn: uploadResourceWithFile,
+  return useMutation<Resource, Error, UploadVariables>({
+    mutationFn: ({ onProgress, ...resource }) =>
+      uploadResourceWithFile(resource, onProgress),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['resources'] });
     },

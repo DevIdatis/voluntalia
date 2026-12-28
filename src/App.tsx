@@ -1,7 +1,6 @@
 import { Toaster } from '@/components/ui/toaster';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Index from './pages/Index';
 import Login from './pages/Login';
@@ -21,102 +20,98 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import FAQWidget from './components/FAQWidget';
 import { ROUTE_PERMISSIONS } from './config/permissions';
 
-const queryClient = new QueryClient();
-
 const App = () => (
   <ThemeProvider>
     <AuthProvider>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <Routes>
-              <Route path="/login" element={<Login />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
-              {/* Rutas protegidas */}
-              <Route
-                path="/*"
-                element={
-                  <ProtectedRoute>
-                    <>
-                      <Routes>
-                        <Route path="/" element={<Index />} />
-                        <Route path="/profile" element={<Profile />} />
-                        <Route path="/unauthorized" element={<Unauthorized />} />
-                        {/* Rutas protegidas por rol */}
-                        <Route
-                          path="/volunteers"
-                          element={
-                            <ProtectedRoute
-                              allowedRoles={ROUTE_PERMISSIONS.VOLUNTEERS}
-                            >
-                              <Volunteers />
-                            </ProtectedRoute>
-                          }
-                        />
-                        <Route
-                          path="/activities"
-                          element={
-                            <ProtectedRoute
-                              allowedRoles={ROUTE_PERMISSIONS.ACTIVITIES}
-                            >
-                              <Activities />
-                            </ProtectedRoute>
-                          }
-                        />
-                        <Route
-                          path="/hours"
-                          element={
-                            <ProtectedRoute
-                              allowedRoles={ROUTE_PERMISSIONS.HOURS}
-                            >
-                              <Hours />
-                            </ProtectedRoute>
-                          }
-                        />
-                        <Route
-                          path="/resources"
-                          element={
-                            <ProtectedRoute
-                              allowedRoles={ROUTE_PERMISSIONS.RESOURCES}
-                            >
-                              <Resources />
-                            </ProtectedRoute>
-                          }
-                        />
-                        <Route
-                          path="/notifications"
-                          element={
-                            <ProtectedRoute
-                              allowedRoles={ROUTE_PERMISSIONS.NOTIFICATIONS}
-                            >
-                              <Notifications />
-                            </ProtectedRoute>
-                          }
-                        />
-                        <Route
-                          path="/settings"
-                          element={
-                            <ProtectedRoute
-                              allowedRoles={ROUTE_PERMISSIONS.SETTINGS}
-                            >
-                              <Settings />
-                            </ProtectedRoute>
-                          }
-                        />
-                        {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                        <Route path="*" element={<NotFound />} />
-                      </Routes>
-                      <FAQWidget />
-                    </>
-                  </ProtectedRoute>
-                }
-              />
-            </Routes>
-          </BrowserRouter>
-        </TooltipProvider>
-      </QueryClientProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            {/* Rutas protegidas */}
+            <Route
+              path="/*"
+              element={
+                <ProtectedRoute>
+                  <>
+                    <Routes>
+                      <Route path="/" element={<Index />} />
+                      <Route path="/profile" element={<Profile />} />
+                      <Route path="/unauthorized" element={<Unauthorized />} />
+                      {/* Rutas protegidas por rol */}
+                      <Route
+                        path="/volunteers"
+                        element={
+                          <ProtectedRoute
+                            allowedRoles={ROUTE_PERMISSIONS.VOLUNTEERS}
+                          >
+                            <Volunteers />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/activities"
+                        element={
+                          <ProtectedRoute
+                            allowedRoles={ROUTE_PERMISSIONS.ACTIVITIES}
+                          >
+                            <Activities />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/hours"
+                        element={
+                          <ProtectedRoute
+                            allowedRoles={ROUTE_PERMISSIONS.HOURS}
+                          >
+                            <Hours />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/resources"
+                        element={
+                          <ProtectedRoute
+                            allowedRoles={ROUTE_PERMISSIONS.RESOURCES}
+                          >
+                            <Resources />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/notifications"
+                        element={
+                          <ProtectedRoute
+                            allowedRoles={ROUTE_PERMISSIONS.NOTIFICATIONS}
+                          >
+                            <Notifications />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/settings"
+                        element={
+                          <ProtectedRoute
+                            allowedRoles={ROUTE_PERMISSIONS.SETTINGS}
+                          >
+                            <Settings />
+                          </ProtectedRoute>
+                        }
+                      />
+                      {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                    <FAQWidget />
+                  </>
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
     </AuthProvider>
   </ThemeProvider>
 );

@@ -1,12 +1,12 @@
 const Unauthorized = () => {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
+    <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">403</h1>
-        <p className="text-xl text-gray-600 mb-4">
+        <h1 className="text-4xl font-bold text-foreground mb-4">403</h1>
+        <p className="text-xl text-muted-foreground mb-4">
           You don't have permission to access this page.
         </p>
-        <a href="/" className="text-blue-500 hover:text-blue-700 underline">
+        <a href="/" className="text-primary underline">
           Return to Home
         </a>
       </div>

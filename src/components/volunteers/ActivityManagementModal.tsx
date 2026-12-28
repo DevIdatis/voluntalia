@@ -57,6 +57,7 @@ export const ActivityManagementModal: React.FC<ActivityManagementModalProps> = (
                   size="sm"
                   className="h-7 w-7 p-0 text-destructive hover:text-destructive"
                   onClick={() => onRemoveActivity(volunteer.id, activity.id)}
+                  aria-label={`Remove ${activity.title}`}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -82,6 +83,8 @@ export const ActivityManagementModal: React.FC<ActivityManagementModalProps> = (
                     .map(activity => (
                       <CommandItem
                         key={activity.id}
+                        value={activity.id}
+                        keywords={[activity.title]}
                         onSelect={() => onAssignActivity(volunteer.id, activity.id)}
                       >
                         {activity.title}

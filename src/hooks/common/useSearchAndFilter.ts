@@ -7,23 +7,23 @@ interface UseSearchAndFilterOptions<T> {
   itemsPerPage?: number;
 }
 
-interface FilterConfig {
-  key: string;
-  value: string;
-  matcher: (item: any, value: string) => boolean;
-}
-
 export const useSearchAndFilter = <T>({
   data,
   searchFields,
   defaultFilter = 'all',
   itemsPerPage = 10
 }: UseSearchAndFilterOptions<T>) => {
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTermState] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({
     main: defaultFilter
   });
   const [currentPage, setCurrentPage] = useState(1);
+
+  // Con otro filtro, la página actual puede no existir
+  const setSearchTerm = (value: string) => {
+    setSearchTermState(value);
+    setCurrentPage(1);
+  };
 
   const setMainFilter = (value: string) => {
     setFilters(prev => ({ ...prev, main: value }));
@@ -44,16 +44,18 @@ export const useSearchAndFilter = <T>({
           return value.toLowerCase().includes(searchTerm.toLowerCase());
         }
         if (Array.isArray(value)) {
-          return value.some(v => 
-            typeof v === 'string' && v.toLowerCase().includes(searchTerm.toLowerCase())
-          );
+          // Listas de textos o de elementos con nombre (p. ej. skills)
+          return value.some(v => {
+            const text = typeof v === 'string' ? v : v?.name;
+            return typeof text === 'string' && text.toLowerCase().includes(searchTerm.toLowerCase());
+          });
         }
         return false;
       });
 
       return matchesSearch;
     });
-  }, [data, searchTerm, searchFields, filters]);
+  }, [data, searchTerm, searchFields]);
 
   // Pagination
   const totalItems = filteredData.length;

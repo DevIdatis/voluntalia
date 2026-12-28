@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import ForgotPasswordModal from "@/components/modals/ForgotPasswordModal";
 import { Navigation } from "@/components/Navigation";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useCurrentUser } from "@/hooks/user/useCurrentUser";
@@ -17,8 +17,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { User, Bell, Palette, Save, KeyRound } from "lucide-react";
 
 const Settings = () => {
-  const navigate = useNavigate();
   const { toast } = useToast();
+  const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const { theme, setTheme } = useTheme();
   const { data: userData } = useCurrentUser();
   const user = userData?.user;
@@ -148,7 +148,7 @@ const Settings = () => {
                   <CardDescription>Change your password via a secure reset link sent to your email</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Button variant="outline" onClick={() => navigate("/reset-password")}>
+                  <Button variant="outline" onClick={() => setResetPasswordOpen(true)}>
                     <KeyRound className="h-4 w-4 mr-2" />
                     Reset Password
                   </Button>
@@ -332,6 +332,12 @@ const Settings = () => {
           </TabsContent>
         </Tabs>
       </main>
+      <ForgotPasswordModal
+        open={resetPasswordOpen}
+        onOpenChange={setResetPasswordOpen}
+        defaultEmail={user?.email}
+        closeText="Close"
+      />
     </div>
   );
 };

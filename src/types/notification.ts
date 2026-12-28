@@ -3,7 +3,7 @@ export interface AppNotification {
   message: string;
   isRead: boolean;
   createdAt: string;
-  senderName: string;
+  senderName: string | null;
 }
 
 export interface SendNotificationDTO {

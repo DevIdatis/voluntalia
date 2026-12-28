@@ -7,9 +7,12 @@ import { useCurrentUser } from "@/hooks/user/useCurrentUser";
 import { useSearchAndFilter } from "@/hooks/common/useSearchAndFilter";
 import { useModal } from "@/hooks/common/useModal";
 import { useFormData } from "@/hooks/common/useFormData";
+import { useConfirmDialog } from "@/hooks/common/useConfirmDialog";
 import { useStats } from "@/hooks/common/useStats";
 import { useToast } from "@/hooks/use-toast";
-import { WorkLog, CreateWorkLogDTO, UpdateWorkLogDTO } from "@/types/workLog";
+import { getApiErrorMessage } from "@/lib/apiError";
+import { formatDate, todayISO } from "@/lib/formatDate";
+import { WorkLog, CreateWorkLogDTO } from "@/types/workLog";
 import { ActivityTask } from '@/types/activity';
 import { Clock, Award, Calendar } from "lucide-react";
 
@@ -20,8 +23,11 @@ interface HoursFormData {
   description: string;
 }
 
+const MAX_HOURS = 168; // horas de una semana, igual que en la API
+const SEARCH_FIELDS: (keyof WorkLog)[] = ["notes"];
+
 const initialFormData: HoursFormData = {
-  date: new Date().toISOString().split('T')[0],
+  date: "",
   hours: "",
   activity: null,
   description: ""
@@ -34,7 +40,7 @@ export const useHoursPage = () => {
   // Data hooks
   const { data: worklog = [], isLoading, error } = useWorkLog();
   const createWorkLogMutation = useCreateWorkLog();
-  const { data: user, isLoading: isUserLoading, error: userError } = useCurrentUser();
+  const { data: user } = useCurrentUser();
   const deleteWorklog = useDeleteWorklog();
   const updateWorklog = useUpdateWorklog();
   
@@ -43,18 +49,25 @@ export const useHoursPage = () => {
   // Search and filtering
   const searchAndFilter = useSearchAndFilter({
     data: worklog,
-    searchFields: ['notes'] as (keyof WorkLog)[],
+    searchFields: SEARCH_FIELDS,
     itemsPerPage: 10
   });
 
   // Modal
   const logHoursModal = useModal();
+  const confirmDialog = useConfirmDialog();
 
   // Form handling
   const validateForm = (data: HoursFormData) => {
     const errors: Record<string, string> = {};
+    if (!data.date) {
+      errors.date = "Date is required";
+    }
+    const hours = Number(data.hours);
     if (!data.hours) {
       errors.hours = "Hours is required";
+    } else if (!(hours > 0 && hours <= MAX_HOURS)) {
+      errors.hours = `Hours must be between 0 and ${MAX_HOURS}`;
     }
     if (!data.description.trim()) {
       errors.description = "Description is required";
@@ -68,7 +81,7 @@ export const useHoursPage = () => {
   });
 
   // Stats configuration
-  const totalHours = worklog.reduce((sum, entry) => sum + (entry.hours || 0), 0);
+  const totalHours = worklog.filter(e => e.status !== "rejected").reduce((sum, entry) => sum + (entry.hours || 0), 0);
   const approvedHours = worklog.filter(e => e.status === "approved").reduce((sum, entry) => sum + (entry.hours || 0), 0);
   const pendingHours = worklog.filter(e => e.status === "pending").reduce((sum, entry) => sum + (entry.hours || 0), 0);
 
@@ -115,6 +128,8 @@ export const useHoursPage = () => {
 
   // Actions
   const handleSubmitHours = async () => {
+    if (!form.validateForm()) return;
+
     try {
       const newWorkLog: CreateWorkLogDTO = {
         weekStart: form.formData.date,
@@ -124,27 +139,37 @@ export const useHoursPage = () => {
       };
 
       if (editingEntry !== null) {
-        const editing: UpdateWorkLogDTO = newWorkLog;
-        await updateWorklog.mutateAsync({ id: editingEntry.id, data: editing });
+        await updateWorklog.mutateAsync({ id: editingEntry.id, data: newWorkLog });
       } else {
         await createWorkLogMutation.mutateAsync(newWorkLog);
       }
 
       toast({
-        title: "Hours Logged",
-        description: "Your hours have been logged successfully."
+        title: editingEntry ? "Hours Updated" : "Hours Logged",
+        description: `Your hours have been ${editingEntry ? "updated" : "logged"} successfully.`
       });
 
-      logHoursModal.closeModal();
-      form.resetForm();
-      setEditingEntry(null);
+      closeForm();
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to log hours. Please try again.",
+        description: getApiErrorMessage(error, "Failed to save hours. Please try again."),
         variant: "destructive"
       });
     }
+  };
+
+  const handleLogHours = () => {
+    setEditingEntry(null);
+    form.resetForm();
+    form.updateFormData({ date: todayISO() });
+    logHoursModal.openModal();
+  };
+
+  const closeForm = () => {
+    logHoursModal.closeModal();
+    form.resetForm();
+    setEditingEntry(null);
   };
 
   const handleEditEntry = (entry: WorkLog) => {
@@ -153,37 +178,41 @@ export const useHoursPage = () => {
       date: entry.weekStart,
       hours: entry.hours?.toString() || "",
       activity: entry.activity,
-      description: entry.notes
+      description: entry.notes ?? ""
     });
     logHoursModal.openModal();
   };
 
-  const handleDeleteEntry = async (entryId: string) => {
-    try {
-      await deleteWorklog.mutateAsync(entryId);
-      toast({
-        title: "Entry Deleted",
-        description: "Hour entry has been removed."
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to delete hours. Please try again.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const handleModalClose = () => {
-    form.resetForm();
-    setEditingEntry(null);
+  const handleDeleteEntry = (entry: WorkLog) => {
+    confirmDialog.showDialog({
+      title: "Delete Hours",
+      description: `Are you sure you want to delete the ${entry.hours} hours of ${formatDate(entry.weekStart)}? This action cannot be undone.`,
+      confirmText: "Delete",
+      variant: "destructive",
+      onConfirm: async () => {
+        try {
+          await deleteWorklog.mutateAsync(entry.id);
+          toast({
+            title: "Entry Deleted",
+            description: "Hour entry has been removed."
+          });
+        } catch (error) {
+          toast({
+            title: "Error",
+            description: getApiErrorMessage(error, "Failed to delete hours. Please try again."),
+            variant: "destructive"
+          });
+        }
+      }
+    });
   };
 
   // Custom filter function for status
   const filteredEntries = worklog.filter(entry => {
-    const matchesSearch = entry.notes.toLowerCase().includes(searchAndFilter.searchTerm.toLowerCase()) ||
-                         (entry.activity?.description && entry.activity.description.toLowerCase().includes(searchAndFilter.searchTerm.toLowerCase()));
-    
+    const search = searchAndFilter.searchTerm.toLowerCase();
+    const matchesSearch = [entry.notes, entry.activity?.title, entry.activity?.description]
+      .some(text => (text ?? "").toLowerCase().includes(search));
+
     const statusFilter = searchAndFilter.filters.status ?? "all";
     const matchesFilter = statusFilter === "all" || entry.status === statusFilter;
     
@@ -205,6 +234,7 @@ export const useHoursPage = () => {
     
     // Modal and form
     logHoursModal,
+    confirmDialog,
     form,
     editingEntry,
     
@@ -212,7 +242,8 @@ export const useHoursPage = () => {
     handleSubmitHours,
     handleEditEntry,
     handleDeleteEntry,
-    handleModalClose,
+    handleLogHours,
+    closeForm,
     
     // Loading states
     isSubmitting: createWorkLogMutation.isPending || updateWorklog.isPending,

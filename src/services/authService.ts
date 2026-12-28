@@ -1,7 +1,6 @@
 import api from "@/api/axios";
 import { ENDPOINTS } from "@/api/endpoints";
 import { Auth } from "@/types/auth";
-import { ApiResponse } from "@/types/api";
 
 interface LoginPayload {
   email: string;
@@ -19,13 +18,20 @@ export const loginUser = async ({ email, password }: LoginPayload): Promise<Auth
   return response.data;
 };
 
+export const logoutUser = async (refreshToken: string): Promise<void> => {
+  await api.post(ENDPOINTS.LOGOUT, { refreshToken }, { timeout: 5000 });
+};
+
+export const requestPasswordReset = async (email: string): Promise<void> => {
+  await api.post(ENDPOINTS.FORGOT_PASSWORD, { email });
+};
+
 export const resetPassword = async ({
   token,
   newPassword,
-}: ResetPasswordPayload): Promise<ApiResponse<void>> => {
-  const response = await api.post<ApiResponse<void>>(ENDPOINTS.RESET_PASSWORD, {
+}: ResetPasswordPayload): Promise<void> => {
+  await api.post(ENDPOINTS.RESET_PASSWORD, {
     token: token.trim(),
     newPassword,
   });
-  return response.data;
 };

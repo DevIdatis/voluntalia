@@ -8,6 +8,8 @@ export const useDeleteWorklog = () => {
     mutationFn: deleteWorklog,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["worklog"] });
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
     },
   });
 };

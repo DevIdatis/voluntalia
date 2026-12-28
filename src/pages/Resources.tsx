@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Filter, FileText, Download, ExternalLink, BookOpen, Video, File, Plus, MoreHorizontal, Edit, Trash2, Eye } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Search, Filter, FileText, Download, BookOpen, Video, Plus } from "lucide-react";
 import UploadResourceModal from "@/components/modals/UploadResourceModal";
+import { ResourceCard } from "@/components/resources/ResourceCard";
+import { Spinner } from "@/components/Spinner";
 import { useToast } from "@/hooks/use-toast";
 import { useResourceCategory } from "@/hooks/resource/category/useResourceCategory";
 import { useResourceType } from "@/hooks/resource/resource-type/userResourceType";
@@ -19,123 +19,105 @@ import { useDeleteResource } from "@/hooks/resource/useDeleteResource";
 import { useAuth } from "@/contexts/AuthContext";
 import { useConfirmDialog } from "@/hooks/common/useConfirmDialog";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { getPreviewUrl } from "@/services/resourceService";
+import { getApiErrorMessage } from "@/lib/apiError";
+
+const ALL = "all";
+// Formatos que el navegador muestra sin ejecutar nada
+const PREVIEWABLE = ["application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain"];
+const PREVIEW_LIFETIME = 60 * 1000;
+
+const parseTags = (tags: string | null): string[] => {
+  try {
+    const parsed: unknown = JSON.parse(tags || "[]");
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+};
 
 const Resources = () => {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterBy, setFilterBy] = useState("all");
+  const [filterBy, setFilterBy] = useState(ALL);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const { data: categories = [] } = useResourceCategory();
   const { data: types = [] } = useResourceType();
-  const { data: resources = [] } = useResource();
-  const [_, setResources] = useState<Resource[]>(resources);
-  const { mutate: download, isPending } = useDownloadResource();
+  const { data: resources = [], isLoading, isError } = useResource();
+  const download = useDownloadResource();
   const confirmDialog = useConfirmDialog();
   const deleteResource = useDeleteResource();
   const { user } = useAuth();
 
-  const counts = resources.reduce<Record<string, number>>((acc, r) => {
-    acc[r.resourceTypeId] = (acc[r.resourceTypeId] || 0) + 1;
-    return acc;
-  }, {});
-
-  const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
-
-  const handlePreviewResource = (resource: Resource) => {
-    if (!resource.storagePath) return;
-
-    const cleaned = resource.storagePath
-      .replace(/\\/g, '/')               
-      .replace(/^https?:\/+/, '')        
-      .replace(/^\/+/, '');              
-
-    const absoluteUrl = `http://${cleaned}`;
-
-    window.open(absoluteUrl, '_blank');
-  };
-
-  const handleUploadResource = (newResource: Resource) => {
-    setResources(prev => [...prev, newResource]);
-  };
-
-  const handleDeleteResource = async (resource: Resource) => {
-      if(resource) {
-        confirmDialog.showDialog({
-          title: 'Delete Resource',
-          description: `Are you sure you want to delete "${resource.filename}"? This action cannot be undone.`,
-          confirmText: 'Delete',
-          variant: 'destructive',
-          onConfirm: async () => {
-            if(resource.userId !== user?.id){
-              toast({
-                title: "Unauthorized",
-                description: "You do not have permission to delete this resource.",
-                variant: "destructive"
-              });
-              return;
-            }
-            try{
-              await deleteResource.mutateAsync(resource.id);
-              toast({
-                title: "Resource Deleted",
-                description: "Resource has been removed."
-              });
-            }catch (error) {
-              toast({
-                title: "Error",
-                description: "Failed to delete resource. Please try again.",
-                variant: "destructive"
-              });
-            }
-          },
-        });
-      }
-  };
-
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'document': return FileText;
-      case 'video': return Video;
-      case 'course': return BookOpen;
-      case 'template': return File;
-      default: return FileText;
+  const handlePreview = async (resource: Resource) => {
+    // La pestaña se abre ya, dentro del clic, para que el navegador no la bloquee.
+    const tab = window.open("", "_blank");
+    if (!tab) {
+      toast({
+        title: "Preview Blocked",
+        description: "Allow pop-ups for this site to preview resources.",
+        variant: "destructive",
+      });
+      return;
+    }
+    tab.opener = null;
+    try {
+      const url = await getPreviewUrl(resource);
+      tab.location.replace(url);
+      setTimeout(() => URL.revokeObjectURL(url), PREVIEW_LIFETIME);
+    } catch {
+      tab.close();
+      toast({
+        title: "Preview Failed",
+        description: `Could not open "${resource.filename}".`,
+        variant: "destructive",
+      });
     }
   };
 
-  const getCategoryColor = (id: string) => {
-    const category = categories.find(c => c.id === id)?.name.toLowerCase();
-    switch (category) {
-      case 'education': return 'bg-blue-100 text-blue-800';
-      case 'health': return 'bg-green-100 text-green-800';
-      case 'legal': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
+  const handleDelete = (resource: Resource) => {
+    confirmDialog.showDialog({
+      title: "Delete Resource",
+      description: `Are you sure you want to delete "${resource.filename}"? This action cannot be undone.`,
+      confirmText: "Delete",
+      variant: "destructive",
+      onConfirm: async () => {
+        try {
+          await deleteResource.mutateAsync(resource.id);
+          toast({
+            title: "Resource Deleted",
+            description: "Resource has been removed.",
+          });
+        } catch (error) {
+          toast({
+            title: "Error",
+            description: getApiErrorMessage(error, "Failed to delete resource. Please try again."),
+            variant: "destructive",
+          });
+        }
+      },
+    });
   };
 
-  const filteredResources = resources.filter(resource => {
-    const parseTags = (t: string | null): string[] =>
-      t ? JSON.parse(t).map((s: string) => s.toLowerCase()) : [];
-
-    const matchesSearch = resource.filename.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                        resource.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                        parseTags(resource.tags).some(tag => tag.includes(searchTerm.toLowerCase()));
-    
-    const matchesFilter = filterBy === "all" || resource.categoryId === filterBy;
-    
-    return matchesSearch && matchesFilter;
+  const search = searchTerm.trim().toLowerCase();
+  const filteredResources = resources.filter((resource) => {
+    const texts = [resource.filename, resource.description ?? "", ...parseTags(resource.tags)];
+    const matchesSearch = texts.some((text) => text.toLowerCase().includes(search));
+    return matchesSearch && (filterBy === ALL || resource.categoryId === filterBy);
   });
 
-  const documents = filteredResources.filter(r => r.resourceTypeId === types.find(t => t.name === 'document')?.id);
-  const videos = filteredResources.filter(r => r.resourceTypeId === types.find(t => t.name === 'video')?.id);
-  const courses = filteredResources.filter(r => r.resourceTypeId === types.find(t => t.name === 'course')?.id);
-  const templates = filteredResources.filter(r => r.resourceTypeId === types.find(t => t.name === 'template')?.id);
+  const typeNameOf = (resource: Resource) => types.find((t) => t.id === resource.resourceTypeId)?.name;
+  const countByType = (name: string) => resources.filter((r) => typeNameOf(r) === name).length;
   const totalDownloads = resources.reduce((sum, r) => sum + r.downloads, 0);
+
+  const tabs = [
+    { value: ALL, label: "All", items: filteredResources },
+    ...types.map((type) => ({
+      value: type.name,
+      label: type.name.charAt(0).toUpperCase() + type.name.slice(1).toLowerCase(),
+      items: filteredResources.filter((r) => r.resourceTypeId === type.id),
+    })),
+  ];
 
   return (
     <div className="min-h-screen bg-background">
@@ -175,7 +157,7 @@ const Resources = () => {
               <div className="flex items-center">
                 <BookOpen className="h-8 w-8 text-warm-accent" />
                 <div className="ml-4">
-                  <p className="text-2xl font-bold text-foreground">{courses.length}</p>
+                  <p className="text-2xl font-bold text-foreground">{countByType('course')}</p>
                   <p className="text-sm text-muted-foreground">Training Courses</p>
                 </div>
               </div>
@@ -186,7 +168,7 @@ const Resources = () => {
               <div className="flex items-center">
                 <Video className="h-8 w-8 text-destructive" />
                 <div className="ml-4">
-                  <p className="text-2xl font-bold text-foreground">{videos.length}</p>
+                  <p className="text-2xl font-bold text-foreground">{countByType('video')}</p>
                   <p className="text-sm text-muted-foreground">Video Resources</p>
                 </div>
               </div>
@@ -214,7 +196,6 @@ const Resources = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Categories</SelectItem>
-                  {/* Tabs dinámicos */}
                   {categories.map((t) => (
                     <SelectItem key={t.id} value={t.id}>
                       {t.name.charAt(0).toUpperCase() + t.name.slice(1).toLowerCase()}
@@ -234,287 +215,53 @@ const Resources = () => {
         </Card>
 
         {/* Resources Tabs */}
-        <Tabs defaultValue="all" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="all">All ({filteredResources.length})</TabsTrigger>
-            {/* Tabs dinámicos */}
-            {types.map((t) => (
-              <TabsTrigger key={t.id} value={t.name}>
-                {t.name.charAt(0).toUpperCase() + t.name.slice(1).toLowerCase()} ({counts[t.id] || 0})
-              </TabsTrigger>
+        {isLoading ? (
+          <Spinner size="lg" color="text-primary" />
+        ) : isError ? (
+          <p className="text-center text-destructive py-8">Error loading resources</p>
+        ) : (
+          <Tabs defaultValue={ALL} className="space-y-6">
+            <TabsList className="flex h-auto w-full flex-wrap">
+              {tabs.map((tab) => (
+                <TabsTrigger key={tab.value} value={tab.value} className="flex-1">
+                  {tab.label} ({tab.items.length})
+                </TabsTrigger>
+              ))}
+            </TabsList>
+
+            {tabs.map((tab) => (
+              <TabsContent key={tab.value} value={tab.value}>
+                {tab.items.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">No resources found</p>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {tab.items.map((resource) => (
+                      <ResourceCard
+                        key={resource.id}
+                        resource={resource}
+                        tags={parseTags(resource.tags)}
+                        typeName={typeNameOf(resource)}
+                        categoryName={categories.find((c) => c.id === resource.categoryId)?.name}
+                        canPreview={PREVIEWABLE.includes(resource.mimetype)}
+                        canDelete={resource.userId === user?.id}
+                        isDownloading={download.isPending && download.variables?.id === resource.id}
+                        onPreview={() => handlePreview(resource)}
+                        onDownload={() => download.mutate(resource)}
+                        onDelete={() => handleDelete(resource)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
             ))}
-          </TabsList>
-
-          <TabsContent value="all">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {filteredResources.map((resource) => {
-                const IconComponent = getTypeIcon(resource.type);
-                return (
-                  <Card key={resource.id} className="shadow-card hover:shadow-hover transition-smooth">
-                    <CardHeader>
-                      <div className="flex items-start space-x-4">
-                        <div className="p-2 bg-gradient-soft rounded-lg">
-                          <IconComponent className="h-6 w-6 text-primary" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-start justify-between mb-2">
-                            <CardTitle className="text-lg">{resource.filename}</CardTitle>
-                            <Badge variant="outline" className={getCategoryColor(resource.categoryId)}>
-                              {categories.find(c => c.id === resource.categoryId)?.name}
-                            </Badge>
-                          </div>
-                          <CardDescription className="mb-3">{resource.description}</CardDescription>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between text-sm text-muted-foreground">
-                          <span>Format: {resource.format}</span>
-                          <span>Size: {formatFileSize(resource.size)}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-sm text-muted-foreground">
-                          <span>Downloads: {resource.downloads}</span>
-                          <span>Added: {new Date(resource.createdAt).toLocaleDateString('es-ES')}</span>
-                        </div>
-                        <div className="flex flex-wrap gap-1 mb-4">
-                          {(JSON.parse(resource.tags || '[]') as string[]).map((tag) => (
-                            <Badge key={tag} variant="outline" className="text-xs">
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
-                        <div className="flex space-x-2">
-                          <Button variant="outline" size="sm" className="flex-1"
-                          onClick={() => handlePreviewResource(resource)}>
-                            <Eye className="h-4 w-4 mr-2" />
-                            Preview
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            className="flex-1"
-                            // onClick={() => handleDownloadResource(resource)}
-                            onClick={() => download(resource)}
-                            disabled={isPending}
-                          >
-                            <Download className="h-4 w-4 mr-2" />
-                            {isPending ? 'Downloading...' : 'Download'}
-                          </Button>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem>
-                                <ExternalLink className="h-4 w-4 mr-2" />
-                                Share Link
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem 
-                                onClick={() => handleDeleteResource(resource)}
-                                className="text-destructive focus:text-destructive"
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="document">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {documents.map((resource) => (
-                <Card key={resource.id} className="shadow-card hover:shadow-hover transition-smooth">
-                  <CardHeader>
-                    <div className="flex items-start space-x-4">
-                      <div className="p-2 bg-gradient-soft rounded-lg">
-                        <FileText className="h-6 w-6 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-start justify-between mb-2">
-                          <CardTitle className="text-lg">{resource.filename}</CardTitle>
-                          <Badge variant="outline" className={getCategoryColor(resource.categoryId)}>
-                            {resource.category}
-                          </Badge>
-                        </div>
-                        <CardDescription className="mb-3">{resource.description}</CardDescription>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>Format: {resource.format}</span>
-                        <span>Size: {resource.size}</span>
-                      </div>
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>Downloads: {resource.downloads}</span>
-                        <span>Added: {new Date(resource.createdAt).toLocaleDateString('es-ES')}</span>
-                      </div>
-                      <div className="flex space-x-2">
-                        <Button variant="outline" size="sm" className="flex-1">
-                          <ExternalLink className="h-4 w-4 mr-2" />
-                          View
-                        </Button>
-                        <Button 
-                            size="sm" 
-                            className="flex-1"
-                            // onClick={() => handleDownloadResource(resource)}
-                            onClick={() => download(resource)}
-                            disabled={isPending}
-                          >
-                            <Download className="h-4 w-4 mr-2" />
-                            {isPending ? 'Downloading...' : 'Download'}
-                          </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="video">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {videos.map((resource) => (
-                <Card key={resource.id} className="shadow-card hover:shadow-hover transition-smooth">
-                  <CardHeader>
-                    <div className="flex items-start space-x-4">
-                      <div className="p-2 bg-gradient-soft rounded-lg">
-                        <Video className="h-6 w-6 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-start justify-between mb-2">
-                          <CardTitle className="text-lg">{resource.filename}</CardTitle>
-                          <Badge variant="outline" className={getCategoryColor(resource.categoryId)}>
-                            {resource.category}
-                          </Badge>
-                        </div>
-                        <CardDescription className="mb-3">{resource.description}</CardDescription>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>Format: {resource.format}</span>
-                        <span>Size: {resource.size}</span>
-                      </div>
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>Views: {resource.downloads}</span>
-                        <span>Added: {new Date(resource.createdAt).toLocaleDateString('es-ES')}</span>
-                      </div>
-                      <Button size="sm" className="w-full">
-                        <ExternalLink className="h-4 w-4 mr-2" />
-                        Watch Video
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="course">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {courses.map((resource) => (
-                <Card key={resource.id} className="shadow-card hover:shadow-hover transition-smooth">
-                  <CardHeader>
-                    <div className="flex items-start space-x-4">
-                      <div className="p-2 bg-gradient-soft rounded-lg">
-                        <BookOpen className="h-6 w-6 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-start justify-between mb-2">
-                          <CardTitle className="text-lg">{resource.filename}</CardTitle>
-                          <Badge variant="outline" className={getCategoryColor(resource.categoryId)}>
-                            {resource.category}
-                          </Badge>
-                        </div>
-                        <CardDescription className="mb-3">{resource.description}</CardDescription>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>Format: {resource.format}</span>
-                        <span>Enrolled: {resource.downloads}</span>
-                      </div>
-                      <Button size="sm" className="w-full">
-                        <BookOpen className="h-4 w-4 mr-2" />
-                        Start Course
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="template">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {templates.map((resource) => (
-                <Card key={resource.id} className="shadow-card hover:shadow-hover transition-smooth">
-                  <CardHeader>
-                    <div className="flex items-start space-x-4">
-                      <div className="p-2 bg-gradient-soft rounded-lg">
-                        <File className="h-6 w-6 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-start justify-between mb-2">
-                          <CardTitle className="text-lg">{resource.filename}</CardTitle>
-                          <Badge variant="outline" className={getCategoryColor(resource.categoryId)}>
-                            {resource.category}
-                          </Badge>
-                        </div>
-                        <CardDescription className="mb-3">{resource.description}</CardDescription>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>Format: {resource.format}</span>
-                        <span>Size: {resource.size}</span>
-                      </div>
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>Downloads: {resource.downloads}</span>
-                        <span>Added: {new Date(resource.createdAt).toLocaleDateString('es-ES')}</span>
-                      </div>
-                      <Button 
-                            size="sm" 
-                            className="w-full"
-                            // onClick={() => handleDownloadResource(resource)}
-                            onClick={() => download(resource)}
-                            disabled={isPending}
-                          >
-                            <Download className="h-4 w-4 mr-2" />
-                            {isPending ? 'Downloading...' : 'Download'}
-                          </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
-        </Tabs>
+          </Tabs>
+        )}
       </main>
       
       <UploadResourceModal 
         open={uploadModalOpen}
         onOpenChange={setUploadModalOpen}
-        onUpload={handleUploadResource}
-        categories={categories}   // ← pasas los datos
+        categories={categories}
         types={types}
       />
       <ConfirmDialog

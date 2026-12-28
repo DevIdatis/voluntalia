@@ -1,4 +1,5 @@
 import { ActivityTask } from './activity';
+import { Skill } from './skill';
 
 export interface User {
   id: string;
@@ -10,6 +11,7 @@ export interface User {
   role?: string;
   isActive: boolean;
   volunteerActivities?: ActivityTask[] | null;
+  skills?: Skill[];
   totalWorkHours?: number | null;
   createdAt: string;
 }
@@ -20,9 +22,17 @@ export interface CreateUserDTO {
   password: string;
   country: string;
   city: string;
-  volunteerActivities?: null;
+  phone?: string;
   role?: string;
-  skills?: string[];
+  skills?: string[]; // ids
+}
+
+export interface UpdateUserDTO {
+  name?: string;
+  phone?: string;
+  country?: string;
+  city?: string;
+  skills?: string[]; // ids; sustituye la lista completa
 }
 
 export interface UserResponse {

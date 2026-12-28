@@ -11,11 +11,7 @@ interface ProtectedRouteProps {
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
   allowedRoles = []  }) => {
-  const { isAuthenticated, loading, user } = useAuth();
-
-  if (loading) {
-    return <div>Loading...</div>;
-  }
+  const { isAuthenticated, user } = useAuth();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;

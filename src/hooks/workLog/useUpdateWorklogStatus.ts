@@ -12,6 +12,8 @@ export const useUpdateWorklogStatus = () => {
     mutationFn: ({ id, status }) => updateWorklogStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["worklog"] });
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
     },
   });
 };

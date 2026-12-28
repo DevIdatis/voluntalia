@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { getApiErrorMessage } from "@/lib/apiError";
 import { useToast } from "@/hooks/use-toast";
 import { Bell, Plus, Users, Send, User, X } from "lucide-react";
 import { useUsers } from "@/hooks/user/useUsers";
@@ -16,7 +17,7 @@ import { useSendNotification } from "@/hooks/notification/useSendNotification";
 import { useMarkNotificationRead } from "@/hooks/notification/useMarkNotificationRead";
 
 const Notifications = () => {
-  const { data: notifications = [], isLoading } = useNotifications();
+  const { data: notifications = [], isLoading, isError } = useNotifications();
   const { data: users = [] } = useUsers();
   const sendNotification = useSendNotification();
   const markAsRead = useMarkNotificationRead();
@@ -24,6 +25,8 @@ const Notifications = () => {
 
   const [userSearchQuery, setUserSearchQuery] = useState("");
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+  // La mutación solo refleja el último envío; esto, el conjunto
+  const [isSending, setIsSending] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [newNotification, setNewNotification] = useState({
     message: "",
@@ -36,6 +39,7 @@ const Notifications = () => {
     if (!userSearchQuery.trim()) return [];
     return users.filter(
       (user) =>
+        user.isActive &&
         user.name.toLowerCase().includes(userSearchQuery.toLowerCase()) &&
         !newNotification.selectedUsers.includes(user.id)
     );
@@ -81,23 +85,37 @@ const Notifications = () => {
       return;
     }
 
-    try {
-      if (newNotification.recipient === "everyone") {
-        await sendNotification.mutateAsync({ message: newNotification.message });
-      } else {
-        // El backend solo admite un destinatario por envío, así que se manda una petición por usuario seleccionado.
-        await Promise.all(
-          newNotification.selectedUsers.map((receiverId) =>
-            sendNotification.mutateAsync({ message: newNotification.message, receiverId })
-          )
-        );
-      }
+    // El backend solo admite un destinatario por envío, así que se manda una petición por usuario seleccionado.
+    const receivers =
+      newNotification.recipient === "everyone" ? [undefined] : newNotification.selectedUsers;
+    setIsSending(true);
+    const results = await Promise.allSettled(
+      receivers.map((receiverId) =>
+        sendNotification.mutateAsync({ message: newNotification.message, receiverId })
+      )
+    );
+    setIsSending(false);
+    const failures = results.filter((result) => result.status === "rejected");
 
+    if (failures.length === 0) {
       toast({ title: "Success", description: "Notification sent successfully!" });
       closeModal();
-    } catch {
-      toast({ title: "Error", description: "Failed to send notification.", variant: "destructive" });
+      return;
     }
+
+    // Deja seleccionados solo los que fallaron, para no repetir el envío al resto
+    setNewNotification((prev) => ({
+      ...prev,
+      selectedUsers: prev.selectedUsers.filter((_, i) => results[i]?.status === "rejected"),
+    }));
+    toast({
+      title: "Error",
+      description:
+        failures.length < receivers.length
+          ? `Not delivered to ${failures.length} of ${receivers.length} users. Try again to resend it to them.`
+          : getApiErrorMessage(failures[0].reason, "Failed to send notification."),
+      variant: "destructive",
+    });
   };
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
@@ -107,7 +125,7 @@ const Notifications = () => {
       <Navigation />
 
       <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-bold text-foreground">Notifications</h1>
             <p className="text-muted-foreground mt-2">
@@ -115,7 +133,7 @@ const Notifications = () => {
             </p>
           </div>
 
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <Dialog open={isCreateDialogOpen} onOpenChange={(open) => (open ? setIsCreateDialogOpen(true) : closeModal())}>
             <DialogTrigger asChild>
               <Button className="shadow-soft">
                 <Plus className="h-4 w-4 mr-2" />
@@ -154,7 +172,7 @@ const Notifications = () => {
                       }))
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="recipient">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -216,6 +234,7 @@ const Notifications = () => {
                             <button
                               type="button"
                               onClick={() => handleRemoveUser(user.id)}
+                              aria-label={`Remove ${user.name}`}
                               className="ml-1 hover:bg-muted rounded-full p-0.5 transition-colors"
                             >
                               <X className="h-3 w-3" />
@@ -237,7 +256,7 @@ const Notifications = () => {
                   <Button variant="outline" onClick={closeModal}>
                     Cancel
                   </Button>
-                  <Button onClick={handleCreateNotification} disabled={sendNotification.isPending}>
+                  <Button onClick={handleCreateNotification} disabled={isSending}>
                     <Send className="h-4 w-4 mr-2" />
                     Send Notification
                   </Button>
@@ -251,9 +270,11 @@ const Notifications = () => {
           {isLoading ? (
             <Card>
               <CardContent className="pt-6">
-                <p className="text-center text-muted-foreground py-8">Cargando notificaciones...</p>
+                <p className="text-center text-muted-foreground py-8">Loading notifications...</p>
               </CardContent>
             </Card>
+          ) : isError ? (
+            <p className="text-center text-destructive py-8">Error loading notifications</p>
           ) : notifications.length === 0 ? (
             <Card>
               <CardContent className="pt-6">
@@ -267,9 +288,9 @@ const Notifications = () => {
             notifications.map((notification) => (
               <Card
                 key={notification.id}
-                className={`cursor-pointer transition-all ${!notification.isRead ? "border-primary/50 bg-primary/5" : ""}`}
+                className={`transition-all ${!notification.isRead ? "border-primary/50 bg-primary/5" : ""}`}
               >
-                <CardHeader onClick={() => !notification.isRead && markAsRead.mutate(notification.id)}>
+                <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex items-start space-x-3">
                       <Bell className="h-4 w-4 text-blue-600 mt-1" />
@@ -281,13 +302,23 @@ const Notifications = () => {
                         <div className="flex items-center space-x-4 text-sm text-muted-foreground">
                           <span className="flex items-center space-x-1">
                             <Users className="h-3 w-3" />
-                            <span>From: {notification.senderName}</span>
+                            <span>From: {notification.senderName ?? "Unknown"}</span>
                           </span>
                           <span>•</span>
                           <span>{formatDate(notification.createdAt)}</span>
                         </div>
                       </div>
                     </div>
+                    {!notification.isRead && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => markAsRead.mutate(notification.id)}
+                        disabled={markAsRead.isPending}
+                      >
+                        Mark as read
+                      </Button>
+                    )}
                   </div>
                 </CardHeader>
               </Card>

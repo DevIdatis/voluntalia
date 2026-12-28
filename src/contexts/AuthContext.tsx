@@ -1,62 +1,79 @@
 // contexts/AuthContext.tsx
 import { Auth } from '@/types/auth';
 import { User } from '@/types/user';
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { logoutUser } from '@/services/authService';
+import {
+  clearSession,
+  getAccessToken,
+  getRefreshToken,
+  getStoredUser,
+  onSessionExpired,
+  saveSession,
+} from '@/lib/session';
+import { toast } from '@/hooks/use-toast';
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  token: string | null;
-  login: (auth: Auth) => void;
-  logout: () => void;
-  loading: boolean;
+  login: (auth: Auth, remember?: boolean) => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Una sesión sin token o sin usuario legible no sirve: se pide iniciar sesión.
+const restoreUser = (): User | null => (getAccessToken() ? getStoredUser() : null);
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const [user, setUser] = useState<User | null>(restoreUser);
 
-  useEffect(() => {
-    // Verificar si hay token en localStorage al iniciar
-    const savedToken = localStorage.getItem('token');
-    const savedUser = localStorage.getItem('user');
-    if (savedToken) {
-      setToken(savedToken);
-      setUser(JSON.parse(savedUser) as User);
-    }
-    setLoading(false);
-  }, []);
-
-  const login = ({ accessToken, refreshToken, user }: Auth) => {
-    localStorage.setItem('token', accessToken);
-    localStorage.setItem('user', JSON.stringify(user));
-    localStorage.setItem('refreshToken', refreshToken);
-    setToken(accessToken);
-    setUser(user);
-  };
-
-  const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('refreshToken');
-    setToken(null);
-  };
-
-  return (
-    <AuthContext.Provider value={{
-      user,
-      isAuthenticated: !!token,
-      token,
-      login,
-      logout,
-      loading
-    }}>
-      {children}
-    </AuthContext.Provider>
+  useEffect(
+    () =>
+      onSessionExpired(() => {
+        setUser(null);
+        queryClient.clear();
+        toast({
+          title: 'Session expired',
+          description: 'Please sign in again.',
+          variant: 'destructive',
+        });
+      }),
+    [queryClient]
   );
+
+  const login = useCallback(
+    (auth: Auth, remember = true) => {
+      // La caché puede tener datos de otro usuario
+      queryClient.clear();
+      saveSession(auth, remember);
+      setUser(auth.user);
+    },
+    [queryClient]
+  );
+
+  const logout = useCallback(async () => {
+    const refreshToken = getRefreshToken();
+    try {
+      if (refreshToken) await logoutUser(refreshToken);
+    } catch (error) {
+      // Cerrar la sesión local no puede depender de que la API responda
+      console.error('Could not revoke the session on the server:', error);
+    } finally {
+      clearSession();
+      queryClient.clear();
+      setUser(null);
+    }
+  }, [queryClient]);
+
+  const value = useMemo(
+    () => ({ user, isAuthenticated: !!user, login, logout }),
+    [user, login, logout]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {

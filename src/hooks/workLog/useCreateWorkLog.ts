@@ -10,6 +10,8 @@ export const useCreateWorkLog = (): UseMutationResult<WorkLog, Error, CreateWork
     mutationFn: createWorkLog,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["worklog"] });
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
     },
   });
 };

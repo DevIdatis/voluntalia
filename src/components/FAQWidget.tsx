@@ -11,7 +11,7 @@ const FAQWidget = () => {
     {
       id: "activities",
       question: "How do I create a new activity?",
-      answer: "Navigate to the Activities page from the main menu, then click the 'Create Activity' button. Fill in the activity details including title, date, location, and description, then assign volunteers."
+      answer: "Navigate to the Activities page from the main menu, then click the 'Add Activity' button. Fill in the name, date and description. To assign volunteers, open the Volunteers page and use the 'Activities' button on their card."
     },
     {
       id: "volunteers",
@@ -21,7 +21,7 @@ const FAQWidget = () => {
     {
       id: "hours",
       question: "How do I track volunteer hours?",
-      answer: "Visit the Hours page to view and manage volunteer time tracking. You can log hours for volunteers, view reports, and export data for record-keeping purposes."
+      answer: "Visit the Hours page to view and manage volunteer time tracking. Each person logs their own hours, and coordinators approve or reject them from the volunteer's profile."
     },
     {
       id: "notifications",

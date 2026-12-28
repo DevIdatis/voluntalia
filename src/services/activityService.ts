@@ -1,6 +1,6 @@
 import api from '@/api/axios';
 import { ENDPOINTS } from '@/api/endpoints';
-import { ActivityTask, VolunteersByActivity } from '@/types/activity';
+import { ActivityTask, SaveActivityDTO } from '@/types/activity';
 
 export const getActivities = async (): Promise<ActivityTask[]> => {
   const response = await api.get<{ activities: ActivityTask[] }>(
@@ -10,7 +10,7 @@ export const getActivities = async (): Promise<ActivityTask[]> => {
 };
 
 export const createActivity = async (
-  activity: Omit<ActivityTask, 'id'>
+  activity: SaveActivityDTO
 ): Promise<ActivityTask> => {
   const response = await api.post<{ activity: ActivityTask }>(
     `${ENDPOINTS.ACTIVITIES}/create`,
@@ -21,7 +21,7 @@ export const createActivity = async (
 
 export const updateActivity = async (
   id: string,
-  activity: Partial<Omit<ActivityTask, 'id'>>
+  activity: Partial<SaveActivityDTO>
 ): Promise<ActivityTask> => {
   const response = await api.put<{ activity: ActivityTask }>(
     `${ENDPOINTS.ACTIVITIES}/${id}`,
@@ -50,13 +50,4 @@ export const unassignActivity = async (
   await api.post(`${ENDPOINTS.ACTIVITIES}/${activityId}/unassign`, {
     volunteer_id: userId,
   });
-};
-
-export const getVolunteersByActivity = async (
-  activityId: string
-): Promise<VolunteersByActivity[]> => {
-  const response = await api.get<{ volunteers: VolunteersByActivity[] }>(
-    `${ENDPOINTS.ACTIVITIES}/${activityId}/volunteers`
-  );
-  return response.data.volunteers;
 };

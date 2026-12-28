@@ -5,7 +5,7 @@ interface StatItem {
   key: string;
   label: string;
   value: number | string;
-  icon?: React.ComponentType<any>;
+  icon?: React.ComponentType<{ className?: string }>;
   color?: string;
 }
 

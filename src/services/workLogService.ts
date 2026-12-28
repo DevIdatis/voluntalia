@@ -31,7 +31,6 @@ export const updateWorklogStatus = async (
   await api.patch(`${ENDPOINTS.WORKLOG}/${id}/status`, { status });
 };
 
-export const updateWorklog = async (id: string, worklogData: Partial<UpdateWorkLogDTO>): Promise<WorkLog> => {
-  const response = await api.put(`${ENDPOINTS.WORKLOG}/${id}`, worklogData);
-  return response.data;
+export const updateWorklog = async (id: string, worklogData: UpdateWorkLogDTO): Promise<void> => {
+  await api.put(`${ENDPOINTS.WORKLOG}/${id}`, worklogData);
 };

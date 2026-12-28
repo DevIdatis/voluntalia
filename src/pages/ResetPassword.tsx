@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, Shield, AlertCircle, CheckCircle } from 'lucide-react';
 import { resetPassword } from '@/services/authService';
 import { useToast } from '@/hooks/use-toast';
+import { getApiErrorCode, getApiErrorMessage } from '@/lib/apiError';
 import { z } from 'zod';
 
 // Security utilities
@@ -169,30 +170,13 @@ const ResetPassword = () => {
         setTimeout(() => setIsRateLimited(false), RATE_LIMIT_TIMEOUT);
       }
 
-      // Default generic message (don't leak internal details)
-      let errorMessage = 'An error occurred while resetting your password.';
-      let code: string | undefined;
-
-      if (error && typeof error === 'object') {
-        const err = error as {
-          response?: {
-            data?: { message?: string; error?: string; code?: string };
-          };
-          message?: string;
-        };
-
-        // Prefer explicit API payload fields: error or message
-        errorMessage =
-          err.response?.data?.error ||
-          err.response?.data?.message ||
-          err.message ||
-          errorMessage;
-
-        code = err.response?.data?.code;
-      }
+      const errorMessage = getApiErrorMessage(
+        error,
+        'An error occurred while resetting your password.'
+      );
 
       // Store server-provided code/message in state so UI can react accordingly
-      setServerErrorCode(code ?? null);
+      setServerErrorCode(getApiErrorCode(error) ?? null);
       setServerErrorMessage(errorMessage);
 
       // Show a concise toast for immediate feedback

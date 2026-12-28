@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { Heart, Users, Clock, FileText, Menu, LogOut, Bell, Activity, Settings } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
+import { Logo } from "@/components/Logo";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { useLocation, useNavigate, NavLink } from "react-router-dom";
 import { ROUTE_PERMISSIONS, isVolunteer } from "@/config/permissions";
@@ -14,8 +15,6 @@ export const Navigation = () => {
   const navigate = useNavigate();
   const location = useLocation(); // 👈 para saber la ruta actual
   
-  const src_voluntalia_logo = "public/voluntalia_thumbnail_" + localStorage.getItem('theme') + ".png";
-
   const navItems = useMemo(() => [
     { name: "Dashboard", href: "/", icon: Heart, roles: ROUTE_PERMISSIONS.DASHBOARD },
     { name: "Volunteers", href: "/volunteers", icon: Users, roles: ROUTE_PERMISSIONS.VOLUNTEERS },
@@ -29,11 +28,6 @@ export const Navigation = () => {
   const allowedNavItems = useMemo(() => navItems.filter(item => 
     canAccessRoute(user, item.roles)
   ), [navItems, user]);
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
 
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -56,8 +50,8 @@ export const Navigation = () => {
   const confirmLogout = async () => {
     setIsLoggingOut(true);
     try {
-      await Promise.resolve();
-      handleLogout();
+      await logout();
+      navigate('/login');
     } finally {
       setIsLoggingOut(false);
       closeLogoutConfirm();
@@ -76,7 +70,7 @@ export const Navigation = () => {
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center space-x-3">
               <span className="w-36 h-36 flex items-center space-x-3">
-                <img src={src_voluntalia_logo}></img>
+                <Logo />
               </span>
             </div>
           </div>
@@ -114,6 +108,8 @@ export const Navigation = () => {
               size="sm" 
               className="shadow-soft"
               onClick={handleProfileClick}
+              aria-label="Profile"
+              title="Profile"
             >
               <Users className="h-4 w-4 mr-2" />
               {/* VOLUNTEER: visible at lg, COORDINATOR: visible at xl, others: visible at lg */}
@@ -123,6 +119,8 @@ export const Navigation = () => {
               variant="ghost" 
               size="sm" 
               onClick={openLogoutConfirm}
+              aria-label="Logout"
+              title="Logout"
               className="text-red-600 hover:text-red-700"
             >
               <LogOut className="h-4 w-4 mr-2" />

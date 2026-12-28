@@ -5,17 +5,13 @@ export interface Resource {
   filename: string;
   description: string;
   type: string;
-  category: string;
   format: string;
   userId: string;
   size?: number;
   downloads: number;
   createdAt: string;
-  tags: string;
-  fileUrl?: string;
-  visibility?: string;
-  permissions?: string;
-  storagePath?: string;
+  tags: string | null; // array JSON
+  mimetype: string;
   resourceTypeId?: string;
   categoryId?: string;
 }
@@ -24,31 +20,13 @@ export interface Resource {
 export type ResourceCategory = BaseResource;
 export type ResourceType = BaseResource;
 
-export interface CreateResourceDTO {
-  title: string;
-  description: string;
-  resource_type_id: string;
-  category_id: string;
-  file: File;
-  format: string;
-  size: string;
-  tags: string[];
-  fileUrl?: string;
-  visibility?: string;
-  permissions?: string;
-}
-
 export interface CreateResourceWithFileDTO {
-  file: File;               
+  file: File;
   title: string;
   description: string;
-  resource_type_id: string;
-  category_id: string;
+  resourceTypeId: string;
+  categoryId: string;
   format: string;
   type: string;
-  size: string;
   tags: string[];
-  visibility?: string;
-  permissions?: string;
-  folder?: string;          
 }

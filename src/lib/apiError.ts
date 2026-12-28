@@ -1,0 +1,17 @@
+import { isAxiosError } from "axios";
+
+/** Mensaje de la API ({ error: string | string[] }) o, si no lo hay, el alternativo. */
+export const getApiErrorMessage = (error: unknown, fallback: string): string => {
+  if (!isAxiosError(error)) return fallback;
+  // Los errores internos no dicen nada útil al usuario.
+  if (!error.response || (error.response.status >= 500 && !error.response.data?.code)) {
+    return fallback;
+  }
+  const message = error.response.data?.error;
+  if (Array.isArray(message)) return message.join(". ");
+  return typeof message === "string" && message ? message : fallback;
+};
+
+/** Código de error de la API, si lo envía (p. ej. INVALID_TOKEN). */
+export const getApiErrorCode = (error: unknown): string | undefined =>
+  isAxiosError(error) ? error.response?.data?.code : undefined;

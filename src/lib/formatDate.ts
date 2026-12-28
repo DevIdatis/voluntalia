@@ -7,6 +7,24 @@ const FORMAT_OPTIONS: Record<DateFormat, Intl.DateTimeFormatOptions> = {
   long: { day: 'numeric', month: 'long', year: 'numeric' },    // 5 de junio de 2025
 };
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Parses an API date. `new Date('2026-05-04')` is midnight UTC, which is the
+ * previous day in America; date-only values are read as local dates instead.
+ */
+export function parseDate(value: string | number | Date): Date {
+  return typeof value === 'string' && DATE_ONLY.test(value)
+    ? new Date(`${value}T00:00:00`)
+    : new Date(value);
+}
+
+/** Today as YYYY-MM-DD in local time, as date inputs and the API expect. */
+export function todayISO(now = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 /**
  * Safely formats a date-like value using Intl.DateTimeFormat.
  * Accepts Date | number | ISO string. Returns '-' for falsy/invalid values.
@@ -18,7 +36,7 @@ export function formatDate(
   if (!value) return '-';
   const { locale = (typeof navigator !== 'undefined' && navigator.language) || 'en-US', format = 'short' } = opts || {};
 
-  const date = value instanceof Date ? value : (typeof value === 'number' ? new Date(value) : new Date(String(value)));
+  const date = parseDate(value);
   if (Number.isNaN(date.getTime())) return '-';
 
   try {

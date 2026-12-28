@@ -11,17 +11,23 @@ import { useSearchAndFilter } from '@/hooks/common/useSearchAndFilter';
 import { useModal } from '@/hooks/common/useModal';
 import { useStats } from '@/hooks/common/useStats';
 import { useDashboardStats } from '@/hooks/dashboard/useDashboardStats';
+import { getApiErrorMessage } from '@/lib/apiError';
+import {
+  AdvancedFilterValues,
+  matchesVolunteerFilters,
+  NO_ADVANCED_FILTERS,
+} from '@/lib/volunteerFilters';
 import { User } from '@/types/user';
 import { Users, Award, Clock } from 'lucide-react';
+
+const VOLUNTEERS_PER_PAGE = 6;
+const SEARCH_FIELDS: (keyof User)[] = ['name', 'email', 'skills'];
 
 export const useVolunteersPage = () => {
   const { toast } = useToast();
   const [searchActivity, setSearchActivity] = useState('');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  const [skillFilter, setSkillFilter] = useState('all');
-  const [hoursRange, setHoursRange] = useState('all');
-  const [eventsRange, setEventsRange] = useState('all');
-  const [joinDateFilter, setJoinDateFilter] = useState('all');
+  const [advancedFilters, setAdvancedFiltersState] = useState(NO_ADVANCED_FILTERS);
   const [volunteerToToggle, setVolunteerToToggle] = useState<User | null>(null);
 
   // Data fetching
@@ -38,70 +44,53 @@ export const useVolunteersPage = () => {
   const {
     searchTerm,
     filters,
-    currentPage,
+    currentPage: selectedPage,
     filteredData: filteredVolunteers,
-    paginatedData: paginatedVolunteers,
-    totalItems,
-    totalPages,
     setSearchTerm,
     setMainFilter,
     setCurrentPage,
     resetSearch,
   } = useSearchAndFilter({
     data: users,
-    searchFields: ['name', 'email'],
+    searchFields: SEARCH_FIELDS,
     defaultFilter: 'all',
-    itemsPerPage: 6,
+    itemsPerPage: VOLUNTEERS_PER_PAGE,
   });
 
-  // Further filter volunteers based on advanced filters
-  const finalFilteredVolunteers = useMemo(() => {
-    return filteredVolunteers.filter((volunteer) => {
-      const matchesStatus =
-        filters.main === 'all' ||
-        (filters.main === 'active' && volunteer.isActive === true) ||
-        (filters.main === 'inactive' && volunteer.isActive === false);
+  const setAdvancedFilters = (filters: AdvancedFilterValues) => {
+    setAdvancedFiltersState(filters);
+    setCurrentPage(1);
+  };
 
-      const matchesSkill =
-        skillFilter === 'all' ||
-        (volunteer.role &&
-          volunteer.role.toLowerCase() === skillFilter.toLowerCase());
+  // Further filter volunteers based on status and advanced filters
+  const finalFilteredVolunteers = useMemo(
+    () =>
+      filteredVolunteers.filter((volunteer) =>
+        matchesVolunteerFilters(volunteer, filters.main, advancedFilters)
+      ),
+    [filteredVolunteers, filters.main, advancedFilters]
+  );
 
-      // Add more filter logic as needed for hoursRange, eventsRange, joinDateFilter
-      const matchesHours =
-        hoursRange === 'all' ||
-        (hoursRange === '0-50' && (volunteer.totalWorkHours || 0) <= 50) ||
-        (hoursRange === '51-100' &&
-          (volunteer.totalWorkHours || 0) > 50 &&
-          (volunteer.totalWorkHours || 0) <= 100) ||
-        (hoursRange === '101-200' &&
-          (volunteer.totalWorkHours || 0) > 100 &&
-          (volunteer.totalWorkHours || 0) <= 200) ||
-        (hoursRange === '200+' && (volunteer.totalWorkHours || 0) > 200);
-
-      // return matchesStatus && matchesSkill && matchesHours && matchesEvents && matchesJoinDate;
-      return matchesStatus && matchesSkill && matchesHours;
-    });
-  }, [
-    filteredVolunteers,
-    filters.main,
-    skillFilter,
-    hoursRange,
-    eventsRange,
-    joinDateFilter,
-  ]);
+  const joinYears = useMemo(
+    () =>
+      [...new Set(users.map((u) => new Date(u.createdAt).getFullYear()))].sort(
+        (a, b) => b - a
+      ),
+    [users]
+  );
 
   // Recalculate pagination for final filtered data
   const finalTotalItems = finalFilteredVolunteers.length;
-  const finalTotalPages = Math.ceil(finalTotalItems / 6);
-  const startIndex = (currentPage - 1) * 6;
+  const finalTotalPages = Math.ceil(finalTotalItems / VOLUNTEERS_PER_PAGE);
+  const currentPage = Math.min(selectedPage, Math.max(1, finalTotalPages));
+  const startIndex = (currentPage - 1) * VOLUNTEERS_PER_PAGE;
   const finalPaginatedVolunteers = finalFilteredVolunteers.slice(
     startIndex,
-    startIndex + 6
+    startIndex + VOLUNTEERS_PER_PAGE
   );
 
   // Modal management
-  const addVolunteerModal = useModal();
+  const addVolunteerModal = useModal<User>();
   const viewProfileModal = useModal<User>();
   const activityModal = useModal<User>();
 
@@ -173,7 +162,10 @@ export const useVolunteersPage = () => {
     } catch (error) {
       toast({
         title: 'Error',
-        description: `Failed to ${action.slice(0, -1)} volunteer. Please try again.`,
+        description: getApiErrorMessage(
+          error,
+          `The volunteer could not be ${action}. Please try again.`
+        ),
         variant: 'destructive',
       });
     }
@@ -190,7 +182,7 @@ export const useVolunteersPage = () => {
     if (method === 'email') {
       window.location.href = `mailto:${volunteer.email}`;
     } else {
-      window.location.href = `tel:`;
+      window.location.href = `tel:${volunteer.phone.replace(/[^\d+]/g, '')}`;
     }
   };
 
@@ -288,21 +280,14 @@ export const useVolunteersPage = () => {
   };
 
   const clearAllFilters = () => {
-    setMainFilter('all');
-    setSkillFilter('all');
-    setHoursRange('all');
-    setEventsRange('all');
-    setJoinDateFilter('all');
+    setAdvancedFiltersState(NO_ADVANCED_FILTERS);
     resetSearch();
   };
 
   const hasActiveFilters = () => {
     return (
       filters.main !== 'all' ||
-      skillFilter !== 'all' ||
-      hoursRange !== 'all' ||
-      eventsRange !== 'all' ||
-      joinDateFilter !== 'all' ||
+      Object.values(advancedFilters).some((value) => value !== 'all') ||
       searchTerm !== ''
     );
   };
@@ -326,14 +311,9 @@ export const useVolunteersPage = () => {
     setSearchTerm,
     filters,
     setMainFilter,
-    skillFilter,
-    setSkillFilter,
-    hoursRange,
-    setHoursRange,
-    eventsRange,
-    setEventsRange,
-    joinDateFilter,
-    setJoinDateFilter,
+    advancedFilters,
+    setAdvancedFilters,
+    joinYears,
     showAdvancedFilters,
     setShowAdvancedFilters,
     clearAllFilters,

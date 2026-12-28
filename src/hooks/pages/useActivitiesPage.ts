@@ -8,25 +8,31 @@ import { useFormData } from '@/hooks/common/useFormData';
 import { useStats } from '@/hooks/common/useStats';
 import { useConfirmDialog } from '@/hooks/common/useConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
+import { getApiErrorMessage } from '@/lib/apiError';
+import { todayISO } from '@/lib/formatDate';
 import { ActivityTask } from '@/types/activity';
-import { Clock, CheckCircle, FileText } from 'lucide-react';
+import { Calendar, CheckCircle, FileText } from 'lucide-react';
+
 const ACTIVITIES_PER_PAGE = 8;
+const SEARCH_FIELDS: (keyof ActivityTask)[] = ['title', 'description'];
 
 interface ActivityFormData {
   name: string;
   description: string;
+  date: string;
 }
 
 const initialFormData: ActivityFormData = {
   name: '',
   description: '',
+  date: '',
 };
 
 export const useActivitiesPage = () => {
   const { toast } = useToast();
 
   // Data hooks
-  const { data: activities = [], isLoading } = useActivities();
+  const { data: activities = [], isLoading, error } = useActivities();
   const createActivity = useCreateActivity();
   const updateActivity = useUpdateActivity();
   const deleteActivity = useDeleteActivity();
@@ -34,14 +40,19 @@ export const useActivitiesPage = () => {
   // Search and filtering
   const searchAndFilter = useSearchAndFilter({
     data: activities,
-    searchFields: ['title', 'description'] as (keyof ActivityTask)[],
+    searchFields: SEARCH_FIELDS,
     itemsPerPage: ACTIVITIES_PER_PAGE,
   });
 
   //Recalculate pagination for final filtered data
   const totalFinalItems = searchAndFilter.filteredData.length;
   const totalFinalPages = Math.ceil(totalFinalItems / ACTIVITIES_PER_PAGE);
-  const startIndex = (searchAndFilter.currentPage - 1) * ACTIVITIES_PER_PAGE;
+  // Al borrar o filtrar puede quedar una página menos
+  const currentPage = Math.min(
+    searchAndFilter.currentPage,
+    Math.max(1, totalFinalPages)
+  );
+  const startIndex = (currentPage - 1) * ACTIVITIES_PER_PAGE;
   const finalPaginatedActivities = searchAndFilter.filteredData.slice(
     startIndex,
     startIndex + ACTIVITIES_PER_PAGE
@@ -58,6 +69,9 @@ export const useActivitiesPage = () => {
     const errors: Record<string, string> = {};
     if (!data.name.trim()) {
       errors.name = 'Activity name is required';
+    }
+    if (!data.date) {
+      errors.date = 'Date is required';
     }
     return Object.keys(errors).length > 0 ? errors : null;
   };
@@ -84,11 +98,11 @@ export const useActivitiesPage = () => {
       color: 'text-primary',
     },
     {
-      key: 'withDescription',
-      label: 'With Descriptions',
+      key: 'upcoming',
+      label: 'Upcoming',
       calculate: (data: ActivityTask[]) =>
-        data.filter((a) => a.description).length,
-      icon: Clock,
+        data.filter((a) => a.date >= todayISO()).length,
+      icon: Calendar,
       color: 'text-primary',
     },
   ];
@@ -96,13 +110,17 @@ export const useActivitiesPage = () => {
   const { stats } = useStats(activities, statsConfig);
 
   // Actions
+  const getPayload = () => ({
+    title: form.formData.name.trim(),
+    description: form.formData.description.trim(),
+    date: form.formData.date,
+  });
+
   const handleCreate = async () => {
+    if (!form.validateForm()) return;
+
     try {
-      await createActivity.mutateAsync({
-        title: form.formData.name.trim(),
-        description: form.formData.description.trim() || undefined,
-        date: new Date(Date.UTC(2025, 8, 24)),
-      });
+      await createActivity.mutateAsync(getPayload());
 
       createModal.closeModal();
       form.resetForm();
@@ -113,7 +131,7 @@ export const useActivitiesPage = () => {
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'Failed to create activity',
+        description: getApiErrorMessage(error, 'Failed to create activity'),
         variant: 'destructive',
       });
     }
@@ -123,20 +141,18 @@ export const useActivitiesPage = () => {
     form.updateFormData({
       name: activity.title,
       description: activity.description || '',
+      date: activity.date || '',
     });
     editModal.openModal(activity);
   };
 
   const handleUpdate = async () => {
-    if (!editModal.data) return;
+    if (!editModal.data || !form.validateForm()) return;
 
     try {
       await updateActivity.mutateAsync({
         id: editModal.data.id,
-        data: {
-          title: form.formData.name.trim(),
-          description: form.formData.description.trim() || undefined,
-        },
+        data: getPayload(),
       });
 
       editModal.closeModal();
@@ -148,7 +164,7 @@ export const useActivitiesPage = () => {
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'Failed to update activity',
+        description: getApiErrorMessage(error, 'Failed to update activity'),
         variant: 'destructive',
       });
     }
@@ -170,7 +186,7 @@ export const useActivitiesPage = () => {
         } catch (error) {
           toast({
             title: 'Error',
-            description: 'Failed to delete activity',
+            description: getApiErrorMessage(error, 'Failed to delete activity'),
             variant: 'destructive',
           });
         }
@@ -190,6 +206,7 @@ export const useActivitiesPage = () => {
     // Data
     activities,
     isLoading,
+    error,
     stats,
 
     // Search and filter
@@ -199,10 +216,9 @@ export const useActivitiesPage = () => {
     data: finalPaginatedActivities,
     totalItems: totalFinalItems,
     totalPages: totalFinalPages,
-    currentPage: searchAndFilter.currentPage,
+    currentPage,
     startIndex,
     setCurrentPage: searchAndFilter.setCurrentPage,
-    
 
     // Modals
     createModal,
