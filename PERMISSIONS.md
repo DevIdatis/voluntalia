@@ -23,9 +23,9 @@ Usuario estándar que participa en actividades. Tiene acceso limitado a sus prop
 | **Volunteers** | `/volunteers` | ✅ Ver/gestionar todos | ❌ Sin acceso | Solo COORDINATOR |
 | **Activities** | `/activities` | ✅ CRUD completo | ❌ Sin acceso | Solo COORDINATOR puede crear/editar |
 | **Hours** | `/hours` | ✅ Sus horas | ✅ Sus horas | COORDINATOR revisa las de los demás desde el perfil del voluntario |
-| **Resources** | `/resources` | ✅ Gestionar recursos | ❌ Sin acceso | Cada COORDINATOR ve el botón de borrar en los recursos que ha subido |
-| **Notifications** | `/notifications` | ✅ Enviar/recibir | ❌ Sin acceso | Solo COORDINATOR puede enviar |
-| **Settings** | `/settings` | ✅ Su propia configuración | ❌ Sin acceso | Solo COORDINATOR |
+| **Resources** | `/resources` | ✅ Gestionar recursos | ✅ Ver y descargar todos | Solo COORDINATOR puede subir y borrar. Cada COORDINATOR ve el botón de borrar en los recursos que ha subido |
+| **Notifications** | `/notifications` | ✅ Enviar/recibir | ✅ Leer las suyas | Solo COORDINATOR puede enviar |
+| **Settings** | `/settings` | ✅ Su propia configuración | ✅ Su propia configuración | |
 
 ---
 
@@ -159,8 +159,8 @@ const MiComponente = () => {
 ---
 
 ## 📅 Última Actualización
-**Fecha:** 2026-08-17
-**Estado:** Revisado — la matriz de permisos y el comportamiento descrito en este documento se verificaron línea por línea contra el código real (incluyendo que "Dashboard Diferenciado" sigue sin implementar, y que `/unauthorized` ya está registrado como ruta real).
+**Fecha:** 2026-12-29 (Resources, Notifications y Settings para VOLUNTEER)
+**Estado:** Revisado el 2026-08-17 — la matriz de permisos y el comportamiento descrito en este documento se verificaron línea por línea contra el código real (incluyendo que "Dashboard Diferenciado" sigue sin implementar, y que `/unauthorized` ya está registrado como ruta real).
 
 ---
 

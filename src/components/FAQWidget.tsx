@@ -3,18 +3,23 @@ import { HelpCircle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { useAuth } from '@/contexts/AuthContext';
+import { ROLES } from '@/config/permissions';
 
 const FAQWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const { user } = useAuth();
 
   const faqs = [
     {
       id: "activities",
+      role: ROLES.COORDINATOR,
       question: "How do I create a new activity?",
       answer: "Navigate to the Activities page from the main menu, then click the 'Add Activity' button. Fill in the name, date and description. To assign volunteers, open the Volunteers page and use the 'Activities' button on their card."
     },
     {
       id: "volunteers",
+      role: ROLES.COORDINATOR,
       question: "How do I add volunteers to the system?",
       answer: "Go to the Volunteers page and click 'Add Volunteer'. Enter the volunteer's personal information, contact details, and any relevant skills or preferences. Save to add them to your volunteer database."
     },
@@ -25,13 +30,27 @@ const FAQWidget = () => {
     },
     {
       id: "notifications",
+      role: ROLES.COORDINATOR,
       question: "How do I send notifications?",
       answer: "Go to the Notifications page where you can create new notifications. Choose whether to send to everyone or specific volunteers, write your message, and click send."
     },
     {
       id: "resources",
+      role: ROLES.COORDINATOR,
       question: "How do I upload and manage resources?",
       answer: "Access the Resources page to upload files, documents, and materials that volunteers can access. Click 'Upload Resource' and select your files to share with your team."
+    },
+    {
+      id: "read-notifications",
+      role: ROLES.VOLUNTEER,
+      question: "Where do I see messages from my coordinators?",
+      answer: "Open the Notifications page. Unread messages are highlighted; use 'Mark as read' once you have seen them."
+    },
+    {
+      id: "read-resources",
+      role: ROLES.VOLUNTEER,
+      question: "Where do I find training materials and documents?",
+      answer: "Open the Resources page. You can search by title, description or tag, filter by category, and download any file."
     },
     {
       id: "theme",
@@ -43,7 +62,7 @@ const FAQWidget = () => {
       question: "How do I update my profile?",
       answer: "Click on your profile picture or name in the navigation, then select 'Profile'. Here you can update your personal information, contact details, and account settings."
     }
-  ];
+  ].filter((faq) => !faq.role || faq.role === user?.role);
 
   return (
     <>

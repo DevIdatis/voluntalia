@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { getApiErrorMessage } from "@/lib/apiError";
 import { useToast } from "@/hooks/use-toast";
 import { Bell, Plus, Users, Send, User, X } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { isCoordinator } from "@/config/permissions";
 import { useUsers } from "@/hooks/user/useUsers";
 import { useNotifications } from "@/hooks/notification/useNotifications";
 import { useSendNotification } from "@/hooks/notification/useSendNotification";
@@ -18,7 +20,9 @@ import { useMarkNotificationRead } from "@/hooks/notification/useMarkNotificatio
 
 const Notifications = () => {
   const { data: notifications = [], isLoading, isError } = useNotifications();
-  const { data: users = [] } = useUsers();
+  const { user: currentUser } = useAuth();
+  const canSend = isCoordinator(currentUser?.role);
+  const { data: users = [] } = useUsers(canSend);
   const sendNotification = useSendNotification();
   const markAsRead = useMarkNotificationRead();
   const { toast } = useToast();
@@ -129,141 +133,143 @@ const Notifications = () => {
           <div>
             <h1 className="text-3xl font-bold text-foreground">Notifications</h1>
             <p className="text-muted-foreground mt-2">
-              Manage and view all notifications ({unreadCount} unread)
+              {canSend ? "Manage and view all notifications" : "Messages from your coordinators"} ({unreadCount} unread)
             </p>
           </div>
 
-          <Dialog open={isCreateDialogOpen} onOpenChange={(open) => (open ? setIsCreateDialogOpen(true) : closeModal())}>
-            <DialogTrigger asChild>
-              <Button className="shadow-soft">
-                <Plus className="h-4 w-4 mr-2" />
-                Create Notification
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>Create New Notification</DialogTitle>
-                <DialogDescription>
-                  Send a notification to users in the system.
-                </DialogDescription>
-              </DialogHeader>
+          {canSend && (
+            <Dialog open={isCreateDialogOpen} onOpenChange={(open) => (open ? setIsCreateDialogOpen(true) : closeModal())}>
+              <DialogTrigger asChild>
+                <Button className="shadow-soft">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Notification
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Create New Notification</DialogTitle>
+                  <DialogDescription>
+                    Send a notification to users in the system.
+                  </DialogDescription>
+                </DialogHeader>
 
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="message">Message *</Label>
-                  <Textarea
-                    id="message"
-                    value={newNotification.message}
-                    onChange={(e) => setNewNotification((prev) => ({ ...prev, message: e.target.value }))}
-                    placeholder="Enter notification message"
-                    rows={3}
-                  />
-                </div>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="message">Message *</Label>
+                    <Textarea
+                      id="message"
+                      value={newNotification.message}
+                      onChange={(e) => setNewNotification((prev) => ({ ...prev, message: e.target.value }))}
+                      placeholder="Enter notification message"
+                      rows={3}
+                    />
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="recipient">Recipients</Label>
-                  <Select
-                    value={newNotification.recipient}
-                    onValueChange={(value) =>
-                      setNewNotification((prev) => ({
-                        ...prev,
-                        recipient: value as "everyone" | "specific",
-                        selectedUsers: value === "everyone" ? [] : prev.selectedUsers,
-                      }))
-                    }
-                  >
-                    <SelectTrigger id="recipient">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="everyone">All volunteers</SelectItem>
-                      <SelectItem value="specific">Specific Users</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="recipient">Recipients</Label>
+                    <Select
+                      value={newNotification.recipient}
+                      onValueChange={(value) =>
+                        setNewNotification((prev) => ({
+                          ...prev,
+                          recipient: value as "everyone" | "specific",
+                          selectedUsers: value === "everyone" ? [] : prev.selectedUsers,
+                        }))
+                      }
+                    >
+                      <SelectTrigger id="recipient">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="everyone">All volunteers</SelectItem>
+                        <SelectItem value="specific">Specific Users</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-                {newNotification.recipient === "specific" && (
-                  <div className="space-y-3">
-                    <Label>Select Users</Label>
+                  {newNotification.recipient === "specific" && (
+                    <div className="space-y-3">
+                      <Label>Select Users</Label>
 
-                    <div className="relative">
-                      <div className="flex items-center border rounded-md px-3 py-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
-                        <User className="h-4 w-4 text-muted-foreground mr-2 shrink-0" />
-                        <Input
-                          placeholder="Search users by name..."
-                          value={userSearchQuery}
-                          onChange={(e) => {
-                            setUserSearchQuery(e.target.value);
-                            setShowUserDropdown(true);
-                          }}
-                          onFocus={() => setShowUserDropdown(true)}
-                          className="border-0 p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                        />
+                      <div className="relative">
+                        <div className="flex items-center border rounded-md px-3 py-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                          <User className="h-4 w-4 text-muted-foreground mr-2 shrink-0" />
+                          <Input
+                            placeholder="Search users by name..."
+                            value={userSearchQuery}
+                            onChange={(e) => {
+                              setUserSearchQuery(e.target.value);
+                              setShowUserDropdown(true);
+                            }}
+                            onFocus={() => setShowUserDropdown(true)}
+                            className="border-0 p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                          />
+                        </div>
+
+                        {showUserDropdown && filteredUsers.length > 0 && (
+                          <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-48 overflow-auto">
+                            {filteredUsers.map((user) => (
+                              <button
+                                key={user.id}
+                                type="button"
+                                onClick={() => handleSelectUser(user.id)}
+                                className="w-full px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-2"
+                              >
+                                <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium">
+                                  {user.name.charAt(0).toUpperCase()}
+                                </div>
+                                <span className="text-sm">{user.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {showUserDropdown && userSearchQuery && filteredUsers.length === 0 && (
+                          <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-3 text-sm text-muted-foreground">
+                            No users found
+                          </div>
+                        )}
                       </div>
 
-                      {showUserDropdown && filteredUsers.length > 0 && (
-                        <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-48 overflow-auto">
-                          {filteredUsers.map((user) => (
-                            <button
-                              key={user.id}
-                              type="button"
-                              onClick={() => handleSelectUser(user.id)}
-                              className="w-full px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-2"
-                            >
-                              <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium">
-                                {user.name.charAt(0).toUpperCase()}
-                              </div>
-                              <span className="text-sm">{user.name}</span>
-                            </button>
+                      {selectedUserObjects.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {selectedUserObjects.map((user) => (
+                            <Badge key={user.id} variant="secondary" className="flex items-center gap-1 px-2 py-1">
+                              <span>{user.name}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveUser(user.id)}
+                                aria-label={`Remove ${user.name}`}
+                                className="ml-1 hover:bg-muted rounded-full p-0.5 transition-colors"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </Badge>
                           ))}
                         </div>
                       )}
 
-                      {showUserDropdown && userSearchQuery && filteredUsers.length === 0 && (
-                        <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-3 text-sm text-muted-foreground">
-                          No users found
-                        </div>
+                      {selectedUserObjects.length === 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          Select at least one user to continue
+                        </p>
                       )}
                     </div>
+                  )}
 
-                    {selectedUserObjects.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {selectedUserObjects.map((user) => (
-                          <Badge key={user.id} variant="secondary" className="flex items-center gap-1 px-2 py-1">
-                            <span>{user.name}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveUser(user.id)}
-                              aria-label={`Remove ${user.name}`}
-                              className="ml-1 hover:bg-muted rounded-full p-0.5 transition-colors"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-
-                    {selectedUserObjects.length === 0 && (
-                      <p className="text-xs text-muted-foreground">
-                        Select at least one user to continue
-                      </p>
-                    )}
+                  <div className="flex justify-end space-x-2 pt-4">
+                    <Button variant="outline" onClick={closeModal}>
+                      Cancel
+                    </Button>
+                    <Button onClick={handleCreateNotification} disabled={isSending}>
+                      <Send className="h-4 w-4 mr-2" />
+                      Send Notification
+                    </Button>
                   </div>
-                )}
-
-                <div className="flex justify-end space-x-2 pt-4">
-                  <Button variant="outline" onClick={closeModal}>
-                    Cancel
-                  </Button>
-                  <Button onClick={handleCreateNotification} disabled={isSending}>
-                    <Send className="h-4 w-4 mr-2" />
-                    Send Notification
-                  </Button>
                 </div>
-              </div>
-            </DialogContent>
-          </Dialog>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
 
         <div className="space-y-4">

@@ -30,9 +30,9 @@ export const ROUTE_PERMISSIONS = {
   VOLUNTEERS: [ROLES.COORDINATOR],
   ACTIVITIES: [ROLES.COORDINATOR],
   HOURS: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
-  RESOURCES: [ROLES.COORDINATOR],
-  NOTIFICATIONS: [ROLES.COORDINATOR],
-  SETTINGS: [ROLES.COORDINATOR],
+  RESOURCES: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
+  NOTIFICATIONS: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
+  SETTINGS: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
 } as const;
 
 // ============================================================================
@@ -46,6 +46,14 @@ export const isVolunteer = (userRole: string | undefined): boolean => {
   return userRole === ROLES.VOLUNTEER;
 };
 
+/**
+ * Verifica si un rol es coordinador: el único que sube y borra recursos
+ * y envía notificaciones
+ */
+export const isCoordinator = (userRole: string | undefined): boolean => {
+  return userRole === ROLES.COORDINATOR;
+};
+
 // ============================================================================
 // EXPORTS
 // ============================================================================
@@ -54,4 +62,5 @@ export default {
   ROLES,
   ROUTE_PERMISSIONS,
   isVolunteer,
+  isCoordinator,
 };

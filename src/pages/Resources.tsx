@@ -17,6 +17,7 @@ import { Resource } from "@/types/resource";
 import useDownloadResource from "@/hooks/resource/useDownloadResource";
 import { useDeleteResource } from "@/hooks/resource/useDeleteResource";
 import { useAuth } from "@/contexts/AuthContext";
+import { isCoordinator } from "@/config/permissions";
 import { useConfirmDialog } from "@/hooks/common/useConfirmDialog";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { getPreviewUrl } from "@/services/resourceService";
@@ -48,6 +49,7 @@ const Resources = () => {
   const confirmDialog = useConfirmDialog();
   const deleteResource = useDeleteResource();
   const { user } = useAuth();
+  const canManage = isCoordinator(user?.role);
 
   const handlePreview = async (resource: Resource) => {
     // La pestaña se abre ya, dentro del clic, para que el navegador no la bloquee.
@@ -203,13 +205,15 @@ const Resources = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <Button 
-                onClick={() => setUploadModalOpen(true)}
-                className="bg-gradient-primary hover:shadow-hover transition-smooth"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Upload Resource
-              </Button>
+              {canManage && (
+                <Button
+                  onClick={() => setUploadModalOpen(true)}
+                  className="bg-gradient-primary hover:shadow-hover transition-smooth"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Upload Resource
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -243,7 +247,7 @@ const Resources = () => {
                         typeName={typeNameOf(resource)}
                         categoryName={categories.find((c) => c.id === resource.categoryId)?.name}
                         canPreview={PREVIEWABLE.includes(resource.mimetype)}
-                        canDelete={resource.userId === user?.id}
+                        canDelete={canManage && resource.userId === user?.id}
                         isDownloading={download.isPending && download.variables?.id === resource.id}
                         onPreview={() => handlePreview(resource)}
                         onDownload={() => download.mutate(resource)}

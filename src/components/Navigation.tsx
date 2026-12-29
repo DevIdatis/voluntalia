@@ -5,7 +5,7 @@ import { useState, useMemo, useEffect } from "react";
 import { Logo } from "@/components/Logo";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { useLocation, useNavigate, NavLink } from "react-router-dom";
-import { ROUTE_PERMISSIONS, isVolunteer } from "@/config/permissions";
+import { ROUTE_PERMISSIONS } from "@/config/permissions";
 import { canAccessRoute } from "@/lib/permissions";
 
 export const Navigation = () => {
@@ -93,8 +93,8 @@ export const Navigation = () => {
                     title={item.name}
                   >
                     <Icon className="h-4 w-4" />
-                    {/* label: hidden at md (compact), visible according to role: VOLUNTEER=lg, COORDINATOR=xl, default=lg */}
-                    <span className={`hidden ${isVolunteer(user?.role) ? 'lg:inline' : 'xl:inline'}`}>{item.name}</span>
+                    {/* label: icons only below xl, where the labels do not fit */}
+                    <span className="hidden xl:inline">{item.name}</span>
                   </NavLink>
                 );
               })}
@@ -112,8 +112,7 @@ export const Navigation = () => {
               title="Profile"
             >
               <Users className="h-4 w-4 mr-2" />
-              {/* VOLUNTEER: visible at lg, COORDINATOR: visible at xl, others: visible at lg */}
-              <span className={`hidden ${isVolunteer(user?.role) ? 'lg:inline' :  'xl:inline'}`}>Profile</span>
+              <span className="hidden xl:inline">Profile</span>
             </Button>
             <Button 
               variant="ghost" 

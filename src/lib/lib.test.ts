@@ -5,6 +5,8 @@ import { formatDate, todayISO } from "./formatDate";
 import { generatePassword, passwordSchema } from "./password";
 import { formatFileSize, getInitials } from "./utils";
 import { isInRange, matchesVolunteerFilters, NO_ADVANCED_FILTERS } from "./volunteerFilters";
+import { ROUTE_PERMISSIONS } from "@/config/permissions";
+import { canAccessRoute } from "./permissions";
 import { User } from "@/types/user";
 
 const apiError = (status: number, data: unknown) => {
@@ -107,5 +109,14 @@ describe("passwordSchema", () => {
     ["Ab1!", "nouppercase1!", "NOLOWERCASE1!", "NoNumber!", "NoSpecial1"].forEach((value) =>
       expect(passwordSchema.safeParse(value).success).toBe(false)
     );
+  });
+});
+
+describe("route permissions", () => {
+  it("opens to volunteers everything but the management pages", () => {
+    const closed = Object.entries(ROUTE_PERMISSIONS)
+      .filter(([, roles]) => !canAccessRoute({ role: "VOLUNTEER" }, roles))
+      .map(([route]) => route);
+    expect(closed).toEqual(["VOLUNTEERS", "ACTIVITIES"]);
   });
 });
