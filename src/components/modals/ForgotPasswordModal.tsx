@@ -11,17 +11,9 @@ import { getApiErrorMessage } from "@/lib/apiError";
 interface ForgotPasswordModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Correo ya conocido, p. ej. el del usuario con sesión iniciada */
-  defaultEmail?: string;
-  closeText?: string;
 }
 
-const ForgotPasswordModal = ({
-  open,
-  onOpenChange,
-  defaultEmail = "",
-  closeText = "Back to Login",
-}: ForgotPasswordModalProps) => {
+const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) => {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -30,8 +22,8 @@ const ForgotPasswordModal = ({
   useEffect(() => {
     if (!open) return;
     setStep("email");
-    setEmail(defaultEmail);
-  }, [open, defaultEmail]);
+    setEmail("");
+  }, [open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,7 +115,7 @@ const ForgotPasswordModal = ({
                 Try Different Email
               </Button>
               <Button onClick={handleClose} className="w-full bg-gradient-primary">
-                {closeText}
+                Back to Login
               </Button>
             </DialogFooter>
           </>

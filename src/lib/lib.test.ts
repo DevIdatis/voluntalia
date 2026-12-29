@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AxiosError, AxiosHeaders } from "axios";
 import { getApiErrorCode, getApiErrorMessage } from "./apiError";
 import { formatDate, todayISO } from "./formatDate";
-import { generatePassword } from "./password";
+import { generatePassword, passwordSchema } from "./password";
 import { formatFileSize, getInitials } from "./utils";
 import { isInRange, matchesVolunteerFilters, NO_ADVANCED_FILTERS } from "./volunteerFilters";
 import { User } from "@/types/user";
@@ -98,5 +98,14 @@ describe("utils", () => {
     expect(formatFileSize(1536)).toBe("1.5 KB");
     expect(getInitials("Ana  María López")).toBe("AL");
     expect(getInitials("")).toBe("");
+  });
+});
+
+describe("passwordSchema", () => {
+  it("accepts generated passwords and rejects weak ones", () => {
+    expect(passwordSchema.safeParse(generatePassword()).success).toBe(true);
+    ["Ab1!", "nouppercase1!", "NOLOWERCASE1!", "NoNumber!", "NoSpecial1"].forEach((value) =>
+      expect(passwordSchema.safeParse(value).success).toBe(false)
+    );
   });
 });

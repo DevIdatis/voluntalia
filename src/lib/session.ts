@@ -1,4 +1,4 @@
-import { Auth } from "@/types/auth";
+import { Auth, Tokens } from "@/types/auth";
 import { User } from "@/types/user";
 
 const TOKEN = "token";
@@ -42,8 +42,14 @@ export const saveSession = (
   storage.setItem(USER, JSON.stringify(user));
 };
 
-export const setAccessToken = (accessToken: string) =>
-  activeStorage().setItem(TOKEN, accessToken);
+export const setTokens = ({ accessToken, refreshToken }: Tokens) => {
+  const storage = activeStorage();
+  storage.setItem(TOKEN, accessToken);
+  storage.setItem(REFRESH_TOKEN, refreshToken);
+};
+
+export const setStoredUser = (user: User) =>
+  activeStorage().setItem(USER, JSON.stringify(user));
 
 /** Avisa cuando la API deja de aceptar la sesión. Devuelve la función para dejar de escuchar. */
 export const onSessionExpired = (listener: Listener) => {

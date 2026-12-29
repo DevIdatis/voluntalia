@@ -20,6 +20,7 @@ import { useCurrentUser } from '@/hooks/user/useCurrentUser';
 import { useWorkLog } from '@/hooks/workLog/useWorkLog';
 import { formatPhoneNumber, getInitials } from '@/lib/utils';
 import { formatDate } from '@/lib/formatDate';
+import { ChangePasswordCard } from '@/components/ChangePasswordCard';
 import { PersonalInfoCard } from '@/components/profile/PersonalInfoCard';
 import { SkillsCard } from '@/components/profile/SkillsCard';
 
@@ -122,8 +123,9 @@ const Profile = () => {
                 <TabsTrigger value="skills">Skills</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="personal">
+              <TabsContent value="personal" className="space-y-6">
                 <PersonalInfoCard user={user} />
+                <ChangePasswordCard />
               </TabsContent>
 
               <TabsContent value="activity">

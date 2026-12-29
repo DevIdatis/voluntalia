@@ -16,25 +16,12 @@ import { Eye, EyeOff, Shield, AlertCircle, CheckCircle } from 'lucide-react';
 import { resetPassword } from '@/services/authService';
 import { useToast } from '@/hooks/use-toast';
 import { getApiErrorCode, getApiErrorMessage } from '@/lib/apiError';
-import { z } from 'zod';
+import { passwordSchema } from '@/lib/password';
 
 // Security utilities
 const sanitizeInput = (input: string): string => {
   return input.trim().replace(/[<>"'&]/g, '');
 };
-
-// Zod password schema with comprehensive validation rules
-const passwordSchema = z
-  .string()
-  .min(8, 'Password must be at least 8 characters long')
-  .max(128, 'Password must be no more than 128 characters long')
-  .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-  .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-  .regex(/\d/, 'Password must contain at least one number')
-  .regex(
-    /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>?]/,
-    'Password must contain at least one special character'
-  );
 
 // Returns an array of user-friendly validation error messages
 const validatePassword = (password: string): string[] => {

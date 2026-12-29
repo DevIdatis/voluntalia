@@ -21,6 +21,9 @@ export type Role = typeof ROLES[keyof typeof ROLES];
 // PERMISOS POR RUTA
 // ============================================================================
 
+/** Única página disponible mientras no se cambie la contraseña inicial. */
+export const CHANGE_PASSWORD_PATH = '/change-password';
+
 export const ROUTE_PERMISSIONS = {
   DASHBOARD: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
   PROFILE: [ROLES.COORDINATOR, ROLES.VOLUNTEER],

@@ -19,6 +19,7 @@ Usuario estándar que participa en actividades. Tiene acceso limitado a sus prop
 |--------|------|-------------|-----------|-------|
 | **Dashboard** | `/` | ✅ Acceso total | ✅ Acceso limitado | ⚠️ Actualmente no diferencia contenido por rol |
 | **Profile** | `/profile` | ✅ Su propio perfil | ✅ Su propio perfil | Ambos pueden editar su perfil |
+| **Change password** | `/change-password` | ✅ | ✅ | Única página disponible hasta cambiar la contraseña inicial. Después se cambia desde Profile (y Settings) |
 | **Volunteers** | `/volunteers` | ✅ Ver/gestionar todos | ❌ Sin acceso | Solo COORDINATOR |
 | **Activities** | `/activities` | ✅ CRUD completo | ❌ Sin acceso | Solo COORDINATOR puede crear/editar |
 | **Hours** | `/hours` | ✅ Sus horas | ✅ Sus horas | COORDINATOR revisa las de los demás desde el perfil del voluntario |

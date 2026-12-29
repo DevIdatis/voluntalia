@@ -5,6 +5,7 @@ export const ENDPOINTS = {
   LOGOUT: '/auth/logout',
   REFRESH: '/auth/refresh',
   FORGOT_PASSWORD: '/auth/forgot-password',
+  CHANGE_PASSWORD: '/auth/password',
   ME: '/auth/me',
   REGISTER: '/auth/register',
   RESET_PASSWORD: '/auth/reset-password',

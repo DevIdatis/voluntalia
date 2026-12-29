@@ -12,7 +12,7 @@ vi.stubGlobal("localStorage", new MemoryStorage());
 vi.stubGlobal("sessionStorage", new MemoryStorage());
 
 const { default: api } = await import("./axios");
-const { getAccessToken, getStoredUser, onSessionExpired, saveSession } = await import("@/lib/session");
+const { getAccessToken, getRefreshToken, getStoredUser, onSessionExpired, saveSession, setTokens } = await import("@/lib/session");
 
 const auth = {
   accessToken: "old",
@@ -22,6 +22,7 @@ const auth = {
 
 const calls: InternalAxiosRequestConfig[] = [];
 let refreshStatus: number | "offline";
+let beforeRefreshReply: () => void;
 
 // API simulada: solo acepta el token "new"
 api.defaults.adapter = async (config) => {
@@ -33,7 +34,8 @@ api.defaults.adapter = async (config) => {
   };
   if (config.url === "/auth/refresh") {
     if (refreshStatus === "offline") throw new AxiosError("Network Error", undefined, config);
-    return reply(refreshStatus, { accessToken: "new" });
+    beforeRefreshReply();
+    return reply(refreshStatus, { accessToken: "new", refreshToken: "refresh-2" });
   }
   if (config.url === "/auth/login") return reply(401, { error: "Invalid credentials" });
   return config.headers.Authorization === "Bearer new"
@@ -49,6 +51,7 @@ describe("expired access token", () => {
     sessionStorage.clear();
     calls.length = 0;
     refreshStatus = 200;
+    beforeRefreshReply = () => {};
     saveSession(auth);
   });
 
@@ -57,6 +60,7 @@ describe("expired access token", () => {
     expect(responses.map((r) => r.data)).toEqual(Array(3).fill({ userName: "Ana" }));
     expect(refreshCalls()).toBe(1);
     expect(getAccessToken()).toBe("new");
+    expect(getRefreshToken()).toBe("refresh-2");
     expect(calls.filter((call) => call.url === "/c").map((call) => call.data)).toEqual([
       '{"some_key":1}',
       '{"some_key":1}',
@@ -73,6 +77,13 @@ describe("expired access token", () => {
     expect(listener).toHaveBeenCalledTimes(1);
     expect(getAccessToken()).toBeNull();
     expect(getStoredUser()).toBeNull();
+  });
+
+  it("uses the tokens of another tab that renewed the session first", async () => {
+    refreshStatus = 401;
+    beforeRefreshReply = () => setTokens({ accessToken: "new", refreshToken: "from-other-tab" });
+    expect((await api.get("/a")).data).toEqual({ userName: "Ana" });
+    expect(getRefreshToken()).toBe("from-other-tab");
   });
 
   it("keeps the session when there is no connection", async () => {

@@ -139,7 +139,8 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
             <DialogTitle>Volunteer Added</DialogTitle>
             <DialogDescription>
               {credentials.name} can sign in with this initial password. Copy it
-              now: it will not be shown again.
+              now: it will not be shown again. They will choose their own when
+              they first sign in.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">

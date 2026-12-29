@@ -1,3 +1,15 @@
+import { z } from "zod";
+
+/** Misma política que la API (validators/common.js). */
+export const passwordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters long")
+  .max(128, "Password must be no more than 128 characters long")
+  .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+  .regex(/\d/, "Password must contain at least one number")
+  .regex(/[^A-Za-z0-9\s]/, "Password must contain at least one special character");
+
 const GROUPS = [
   "abcdefghijkmnpqrstuvwxyz",
   "ABCDEFGHJKLMNPQRSTUVWXYZ",

@@ -10,6 +10,7 @@ export interface User {
   city: string;
   role?: string;
   isActive: boolean;
+  mustChangePassword?: boolean;
   volunteerActivities?: ActivityTask[] | null;
   skills?: Skill[];
   totalWorkHours?: number | null;

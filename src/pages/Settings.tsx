@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import ForgotPasswordModal from "@/components/modals/ForgotPasswordModal";
+import { ChangePasswordCard } from "@/components/ChangePasswordCard";
 import { Navigation } from "@/components/Navigation";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useCurrentUser } from "@/hooks/user/useCurrentUser";
@@ -14,11 +14,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Bell, Palette, Save, KeyRound } from "lucide-react";
+import { User, Bell, Palette, Save } from "lucide-react";
 
 const Settings = () => {
   const { toast } = useToast();
-  const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const { theme, setTheme } = useTheme();
   const { data: userData } = useCurrentUser();
   const user = userData?.user;
@@ -142,18 +141,7 @@ const Settings = () => {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-card">
-                <CardHeader>
-                  <CardTitle>Password</CardTitle>
-                  <CardDescription>Change your password via a secure reset link sent to your email</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Button variant="outline" onClick={() => setResetPasswordOpen(true)}>
-                    <KeyRound className="h-4 w-4 mr-2" />
-                    Reset Password
-                  </Button>
-                </CardContent>
-              </Card>
+              <ChangePasswordCard />
             </div>
           </TabsContent>
 
@@ -332,12 +320,6 @@ const Settings = () => {
           </TabsContent>
         </Tabs>
       </main>
-      <ForgotPasswordModal
-        open={resetPasswordOpen}
-        onOpenChange={setResetPasswordOpen}
-        defaultEmail={user?.email}
-        closeText="Close"
-      />
     </div>
   );
 };

@@ -14,11 +14,12 @@ import Settings from './pages/Settings';
 import Unauthorized from './pages/Unauthorized';
 import NotFound from './pages/NotFound';
 import ResetPassword from './pages/ResetPassword';
+import ChangePassword from './pages/ChangePassword';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import FAQWidget from './components/FAQWidget';
-import { ROUTE_PERMISSIONS } from './config/permissions';
+import { CHANGE_PASSWORD_PATH, ROUTE_PERMISSIONS } from './config/permissions';
 
 const App = () => (
   <ThemeProvider>
@@ -30,6 +31,7 @@ const App = () => (
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path={CHANGE_PASSWORD_PATH} element={<ChangePassword />} />
             {/* Rutas protegidas */}
             <Route
               path="/*"

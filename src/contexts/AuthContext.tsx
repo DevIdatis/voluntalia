@@ -1,5 +1,5 @@
 // contexts/AuthContext.tsx
-import { Auth } from '@/types/auth';
+import { Auth, Tokens } from '@/types/auth';
 import { User } from '@/types/user';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,8 @@ import {
   getStoredUser,
   onSessionExpired,
   saveSession,
+  setStoredUser,
+  setTokens,
 } from '@/lib/session';
 import { toast } from '@/hooks/use-toast';
 
@@ -19,6 +21,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (auth: Auth, remember?: boolean) => void;
   logout: () => Promise<void>;
+  /** Tras cambiar la contraseña, la API da tokens nuevos a esta sesión. */
+  updateTokens: (tokens: Tokens) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -68,9 +72,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [queryClient]);
 
+  const updateTokens = useCallback(
+    (tokens: Tokens) => {
+      const updated = { ...user, mustChangePassword: false };
+      setTokens(tokens);
+      setStoredUser(updated);
+      setUser(updated);
+    },
+    [user]
+  );
+
   const value = useMemo(
-    () => ({ user, isAuthenticated: !!user, login, logout }),
-    [user, login, logout]
+    () => ({ user, isAuthenticated: !!user, login, logout, updateTokens }),
+    [user, login, logout, updateTokens]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

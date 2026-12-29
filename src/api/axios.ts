@@ -1,11 +1,12 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { ENDPOINTS } from "@/api/endpoints";
 import { camelizeKeys, snakeifyKeys } from "@/lib/caseUtils";
+import { Tokens } from "@/types/auth";
 import {
   expireSession,
   getAccessToken,
   getRefreshToken,
-  setAccessToken,
+  setTokens,
 } from "@/lib/session";
 
 type RetriableConfig = InternalAxiosRequestConfig & { isRetry?: boolean };
@@ -29,18 +30,23 @@ const WITHOUT_REFRESH: string[] = [
 let refreshing: Promise<string> | null = null;
 
 const refreshAccessToken = () => {
+  const usedToken = getRefreshToken();
   refreshing ??= api
-    .post<{ accessToken: string }>(ENDPOINTS.REFRESH, {
-      refreshToken: getRefreshToken(),
-    })
+    .post<Tokens>(ENDPOINTS.REFRESH, { refreshToken: usedToken })
     .then(({ data }) => {
-      setAccessToken(data.accessToken);
+      // Cada refresh token sirve una vez: hay que guardar también el nuevo.
+      setTokens(data);
       return data.accessToken;
     })
     .catch((error: AxiosError) => {
       // Sin conexión no se cierra la sesión: el refresh token puede seguir siendo válido.
       const status = error.response?.status;
-      if (status === 400 || status === 401) expireSession();
+      if (status === 400 || status === 401) {
+        // Otra pestaña ya renovó la sesión: valen sus tokens.
+        const current = getRefreshToken();
+        if (current && current !== usedToken) return getAccessToken();
+        expireSession();
+      }
       throw error;
     })
     .finally(() => {
