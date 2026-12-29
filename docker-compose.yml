@@ -1,8 +1,10 @@
+# Solo la web, contra una API que ya esté en la red voluntalia_net con el nombre
+# "api". El despliegue completo está en el docker-compose.yml de voluntalia-api.
 services:
   frontend:
     build: .
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     networks:
       - voluntalia_net
 
