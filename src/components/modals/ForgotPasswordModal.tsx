@@ -7,6 +7,7 @@ import { Mail, ArrowLeft, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { requestPasswordReset } from "@/services/authService";
 import { getApiErrorMessage } from "@/lib/apiError";
+import { t } from "@/i18n";
 
 interface ForgotPasswordModalProps {
   open: boolean;
@@ -34,8 +35,8 @@ const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) =
       setStep("sent");
     } catch (error) {
       toast({
-        title: "Error",
-        description: getApiErrorMessage(error, "Failed to send reset email. Please try again."),
+        title: t("Error"),
+        description: getApiErrorMessage(error, t("Failed to send reset email. Please try again.")),
         variant: "destructive",
       });
     } finally {
@@ -53,16 +54,16 @@ const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) =
             <DialogHeader>
               <DialogTitle className="flex items-center space-x-2">
                 <Mail className="h-5 w-5 text-primary" />
-                <span>Reset Password</span>
+                <span>{t("Reset Password")}</span>
               </DialogTitle>
               <DialogDescription>
-                Enter your email address and we'll send you a link to reset your password.
+                {t("Enter your email address and we'll send you a link to reset your password.")}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="reset-email">Email Address</Label>
+                <Label htmlFor="reset-email">{t("Email Address")}</Label>
                 <Input
                   id="reset-email"
                   type="email"
@@ -76,10 +77,10 @@ const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) =
 
               <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
                 <Button type="submit" disabled={isLoading} className="w-full bg-gradient-primary">
-                  {isLoading ? "Sending..." : "Send Reset Link"}
+                  {isLoading ? t("Sending...") : t("Send Reset Link")}
                 </Button>
                 <Button type="button" variant="ghost" onClick={handleClose} className="w-full">
-                  Cancel
+                  {t("Cancel")}
                 </Button>
               </DialogFooter>
             </form>
@@ -90,18 +91,18 @@ const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) =
               <div className="w-16 h-16 bg-gradient-primary rounded-full flex items-center justify-center mx-auto mb-4">
                 <Check className="h-8 w-8 text-primary-foreground" />
               </div>
-              <DialogTitle>Check Your Email</DialogTitle>
+              <DialogTitle>{t("Check Your Email")}</DialogTitle>
               <DialogDescription className="text-center">
-                If there is an active account for <strong>{email}</strong>, you will receive a link to reset its password.
+                {t("If there is an active account for {email}, you will receive a link to reset its password.", { email })}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 text-center text-sm text-muted-foreground">
               <p>
-                Didn't receive the email? Check your spam folder or try a different email address.
+                {t("Didn't receive the email? Check your spam folder or try a different email address.")}
               </p>
               <p>
-                The reset link will expire in 24 hours for security reasons.
+                {t("The reset link will expire in 24 hours for security reasons.")}
               </p>
             </div>
 
@@ -112,10 +113,10 @@ const ForgotPasswordModal = ({ open, onOpenChange }: ForgotPasswordModalProps) =
                 className="w-full"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                Try Different Email
+                {t("Try Different Email")}
               </Button>
               <Button onClick={handleClose} className="w-full bg-gradient-primary">
-                Back to Login
+                {t("Back to Login")}
               </Button>
             </DialogFooter>
           </>

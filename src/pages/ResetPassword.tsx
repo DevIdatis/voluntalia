@@ -17,6 +17,7 @@ import { resetPassword } from '@/services/authService';
 import { useToast } from '@/hooks/use-toast';
 import { getApiErrorCode, getApiErrorMessage } from '@/lib/apiError';
 import { passwordSchema } from '@/lib/password';
+import { t, tText } from '@/i18n';
 
 // Security utilities
 const sanitizeInput = (input: string): string => {
@@ -29,7 +30,7 @@ const validatePassword = (password: string): string[] => {
   if (result.success) return [];
 
   // Extract unique error messages from Zod validation result
-  const messages = result.error.issues.map((issue) => issue.message);
+  const messages = result.error.issues.map((issue) => tText(issue.message));
   return Array.from(new Set(messages));
 };
 
@@ -67,9 +68,9 @@ const ResetPassword = () => {
 
     if (!urlToken) {
       toast({
-        title: 'Invalid Link',
+        title: t("Invalid Link"),
         description:
-          'No reset token provided. Please use the link from your email.',
+          t("No reset token provided. Please use the link from your email."),
         variant: 'destructive',
       });
       navigate('/login', { replace: true });
@@ -80,8 +81,8 @@ const ResetPassword = () => {
 
     if (!validateToken(cleanToken)) {
       toast({
-        title: 'Invalid Token',
-        description: 'The reset token is invalid or malformed.',
+        title: t("Invalid Token"),
+        description: t("The reset token is invalid or malformed."),
         variant: 'destructive',
       });
       navigate('/login', { replace: true });
@@ -127,9 +128,9 @@ const ResetPassword = () => {
       localStorage.removeItem('reset-password-attempts');
 
       toast({
-        title: 'Password Reset Successfully',
+        title: t("Password Reset Successfully"),
         description:
-          'Your password has been updated. You can now log in with your new password.',
+          t("Your password has been updated. You can now log in with your new password."),
         variant: 'default',
       });
 
@@ -159,7 +160,7 @@ const ResetPassword = () => {
 
       const errorMessage = getApiErrorMessage(
         error,
-        'An error occurred while resetting your password.'
+        t("An error occurred while resetting your password.")
       );
 
       // Store server-provided code/message in state so UI can react accordingly
@@ -168,7 +169,7 @@ const ResetPassword = () => {
 
       // Show a concise toast for immediate feedback
       toast({
-        title: 'Reset Failed',
+        title: t("Reset Failed"),
         description: errorMessage,
         variant: 'destructive',
       });
@@ -180,9 +181,9 @@ const ResetPassword = () => {
 
     if (isRateLimited) {
       toast({
-        title: 'Too Many Attempts',
+        title: t("Too Many Attempts"),
         description:
-          'You have exceeded the maximum number of attempts. Please wait 15 minutes before trying again.',
+          t("You have exceeded the maximum number of attempts. Please wait 15 minutes before trying again."),
         variant: 'destructive',
       });
       return;
@@ -190,8 +191,8 @@ const ResetPassword = () => {
 
     if (!isTokenValid || !token) {
       toast({
-        title: 'Invalid Token',
-        description: 'The reset token is invalid or has expired.',
+        title: t("Invalid Token"),
+        description: t("The reset token is invalid or has expired."),
         variant: 'destructive',
       });
       return;
@@ -201,9 +202,9 @@ const ResetPassword = () => {
 
     if (validationErrors.length > 0) {
       toast({
-        title: 'Invalid Password',
+        title: t("Invalid Password"),
         description:
-          'Please fix the password validation errors before continuing.',
+          t("Please fix the password validation errors before continuing."),
         variant: 'destructive',
       });
       return;
@@ -211,8 +212,8 @@ const ResetPassword = () => {
 
     if (cleanPassword !== confirmPassword.trim()) {
       toast({
-        title: "Passwords Don't Match",
-        description: 'Please ensure both password fields match.',
+        title: t("Passwords Don't Match"),
+        description: t("Please ensure both password fields match."),
         variant: 'destructive',
       });
       return;
@@ -230,9 +231,9 @@ const ResetPassword = () => {
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-            <CardTitle>Invalid Reset Link</CardTitle>
+            <CardTitle>{t("Invalid Reset Link")}</CardTitle>
             <CardDescription>
-              This password reset link is invalid or has expired.
+              {t("This password reset link is invalid or has expired.")}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -245,9 +246,9 @@ const ResetPassword = () => {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <Shield className="h-12 w-12 text-blue-500 mx-auto mb-4" />
-          <CardTitle>Reset Your Password</CardTitle>
+          <CardTitle>{t("Reset Your Password")}</CardTitle>
           <CardDescription>
-            Enter your new password below. Make sure it's strong and secure.
+            {t("Enter your new password below. Make sure it's strong and secure.")}
           </CardDescription>
         </CardHeader>
 
@@ -256,7 +257,7 @@ const ResetPassword = () => {
             <Alert className="mb-6">
               <CheckCircle className="h-4 w-4" />
               <AlertDescription>
-                Password reset successful! Redirecting to login...
+                {t("Password reset successful! Redirecting to login...")}
               </AlertDescription>
             </Alert>
           )}
@@ -265,8 +266,7 @@ const ResetPassword = () => {
             <Alert variant="destructive" className="mb-6">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                Too many failed attempts. Please wait 15 minutes before trying
-                again.
+                {t("Too many failed attempts. Please wait 15 minutes before trying again.")}
               </AlertDescription>
             </Alert>
           )}
@@ -290,13 +290,13 @@ const ResetPassword = () => {
                       navigate('/login');
                       // Small toast to explain next step
                       toast({
-                        title: 'Request a new reset link',
+                        title: t("Request a new reset link"),
                         description:
-                          'Use the "Forgot Password" option on the login page to request a new reset link.',
+                          t("Use the \"Forgot Password\" option on the login page to request a new reset link."),
                       });
                     }}
                   >
-                    Request new reset
+                    {t("Request new reset")}
                   </Button>
                 </div>
               )}
@@ -305,14 +305,14 @@ const ResetPassword = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="password">New Password</Label>
+              <Label htmlFor="password">{t("New Password")}</Label>
               <div className="relative">
                 <Input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your new password"
+                  placeholder={t("Enter your new password")}
                   className="pr-10"
                   disabled={resetPasswordMutation.isPending || isRateLimited}
                   maxLength={128}
@@ -344,14 +344,14 @@ const ResetPassword = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm New Password</Label>
+              <Label htmlFor="confirmPassword">{t("Confirm New Password")}</Label>
               <div className="relative">
                 <Input
                   id="confirmPassword"
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirm your new password"
+                  placeholder={t("Confirm your new password")}
                   className="pr-10"
                   disabled={resetPasswordMutation.isPending || isRateLimited}
                   maxLength={128}
@@ -375,7 +375,7 @@ const ResetPassword = () => {
 
               {confirmPassword && password !== confirmPassword && (
                 <p className="text-sm text-red-600 dark:text-red-400">
-                  Passwords do not match
+                  {t("Passwords do not match")}
                 </p>
               )}
             </div>
@@ -393,13 +393,13 @@ const ResetPassword = () => {
               }
             >
               {resetPasswordMutation.isPending
-                ? 'Resetting Password...'
-                : 'Reset Password'}
+                ? t("Resetting Password...")
+                : t("Reset Password")}
             </Button>
 
             {attemptCount > 0 && attemptCount < MAX_ATTEMPTS && (
               <p className="text-sm text-amber-600 dark:text-amber-400 text-center">
-                {MAX_ATTEMPTS - attemptCount} attempts remaining
+                {t("Attempts remaining: {count}", { count: MAX_ATTEMPTS - attemptCount })}
               </p>
             )}
           </form>
@@ -410,7 +410,7 @@ const ResetPassword = () => {
               onClick={() => navigate('/login')}
               disabled={resetPasswordMutation.isPending}
             >
-              Back to Login
+              {t("Back to Login")}
             </Button>
           </div>
         </CardContent>

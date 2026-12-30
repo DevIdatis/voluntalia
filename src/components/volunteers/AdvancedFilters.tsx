@@ -1,5 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AdvancedFilterValues } from "@/lib/volunteerFilters";
+import { t } from "@/i18n";
 
 interface AdvancedFiltersProps {
   value: AdvancedFilterValues;
@@ -12,41 +13,41 @@ export const AdvancedFilters: React.FC<AdvancedFiltersProps> = ({ value, onChang
   const filters: { key: keyof AdvancedFilterValues; label: string; options: [string, string][] }[] = [
     {
       key: "role",
-      label: "Role",
+      label: t("Role"),
       options: [
-        ["all", "All Roles"],
-        ["VOLUNTEER", "Volunteer"],
-        ["COORDINATOR", "Coordinator"],
-        ["LEGAL", "Legal"],
+        ["all", t("All Roles")],
+        ["VOLUNTEER", t("Volunteer")],
+        ["COORDINATOR", t("Coordinator")],
+        ["LEGAL", t("Legal")],
       ],
     },
     {
       key: "hours",
-      label: "Hours",
+      label: t("Hours"),
       options: [
-        ["all", "All Hours"],
-        ["0-50", "0-50 hours"],
-        ["50-100", "51-100 hours"],
-        ["100-200", "101-200 hours"],
-        ["200-", "200+ hours"],
+        ["all", t("All Hours")],
+        ["0-50", t("{range} hours", { range: "0-50" })],
+        ["50-100", t("{range} hours", { range: "51-100" })],
+        ["100-200", t("{range} hours", { range: "101-200" })],
+        ["200-", t("{range} hours", { range: "200+" })],
       ],
     },
     {
       key: "events",
-      label: "Events",
+      label: t("Events"),
       options: [
-        ["all", "All Events"],
-        ["0-10", "0-10 events"],
-        ["10-20", "11-20 events"],
-        ["20-", "20+ events"],
+        ["all", t("All Events")],
+        ["0-10", t("{range} events", { range: "0-10" })],
+        ["10-20", t("{range} events", { range: "11-20" })],
+        ["20-", t("{range} events", { range: "20+" })],
       ],
     },
     {
       key: "joined",
-      label: "Join date",
+      label: t("Join date"),
       options: [
-        ["all", "All Periods"],
-        ["recent", "Last 3 months"],
+        ["all", t("All Periods")],
+        ["recent", t("Last 3 months")],
         ...joinYears.map((year): [string, string] => [String(year), String(year)]),
       ],
     },

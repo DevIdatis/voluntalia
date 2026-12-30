@@ -1,16 +1,7 @@
-export interface UserPreferences {
-  id: string;
-  userId: string;
+import { LocaleSettings } from "@/i18n";
+
+export interface UserPreferences extends LocaleSettings {
   emailNotifications: boolean;
-  pushNotifications: boolean;
-  smsNotifications: boolean;
-  eventNotifications: boolean;
-  updateNotifications: boolean;
-  language: string;
-  timezone: string;
-  dateFormat: string;
 }
 
-export type UpdateUserPreferencesDTO = Partial<
-  Omit<UserPreferences, "id" | "userId">
->;
+export type UpdateUserPreferencesDTO = Partial<UserPreferences>;

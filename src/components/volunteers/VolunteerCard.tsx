@@ -27,6 +27,7 @@ import {
 import { User } from '@/types/user';
 import formatDate from '@/lib/formatDate';
 import { cn, getInitials } from '@/lib/utils';
+import { t, tData } from '@/i18n';
 
 interface VolunteerCardProps {
   volunteer: User;
@@ -68,34 +69,34 @@ export const VolunteerCard: React.FC<VolunteerCardProps> = ({
                   : 'bg-destructive/10 text-destructive border-destructive/20'
               )}
             >
-              {volunteer.isActive ? 'Active' : 'Inactive'}
+              {volunteer.isActive ? t("Active") : t("Inactive")}
             </Badge>
           </div>
           <div className="flex items-center space-x-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" aria-label={`Actions for ${volunteer.name}`}>
+                <Button variant="ghost" size="sm" aria-label={t("Actions for {name}", { name: volunteer.name })}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => onContact(volunteer, 'email')}>
                   <Mail className="h-4 w-4 mr-2" />
-                  Send Email
+                  {t("Send Email")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={!volunteer.phone}
                   onClick={() => onContact(volunteer, 'phone')}
                 >
                   <Phone className="h-4 w-4 mr-2" />
-                  Call
+                  {t("Call")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => onEditVolunteerProfile(volunteer)}
                 >
                   <Edit className="h-4 w-4 mr-2" />
-                  Edit Profile
+                  {t("Edit Profile")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => onDelete(volunteer.id)}
@@ -108,12 +109,12 @@ export const VolunteerCard: React.FC<VolunteerCardProps> = ({
                   {volunteer.isActive ? (
                     <>
                       <Trash2 className="h-4 w-4 mr-2" />
-                      Deactivate
+                      {t("Deactivate")}
                     </>
                   ) : (
                     <>
                       <CheckCircle className="h-4 w-4 mr-2" />
-                      Activate
+                      {t("Activate")}
                     </>
                   )}
                 </DropdownMenuItem>
@@ -125,13 +126,13 @@ export const VolunteerCard: React.FC<VolunteerCardProps> = ({
       <CardContent>
         <div className="space-y-4">
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Role:</span>
+            <span className="text-muted-foreground">{t("Role:")}</span>
             <span className="font-medium capitalize">
-              {volunteer.role || 'VOLUNTEER'}
+              {tData(volunteer.role || 'VOLUNTEER')}
             </span>
           </div>
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Joined:</span>
+            <span className="text-muted-foreground">{t("Joined:")}</span>
             <span className="font-medium">
               {formatDate(volunteer.createdAt)}
             </span>
@@ -142,11 +143,11 @@ export const VolunteerCard: React.FC<VolunteerCardProps> = ({
               className="flex-1"
               onClick={() => onViewProfile(volunteer)}
             >
-              View Profile
+              {t("View Profile")}
             </Button>
             <Button onClick={() => onManageActivities(volunteer)}>
               <Activity className="h-4 w-4 mr-2" />
-              Activities
+              {t("Activities")}
             </Button>
           </div>
         </div>

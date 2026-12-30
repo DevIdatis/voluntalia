@@ -65,6 +65,7 @@ export const createFakeApi = () => {
   /** Tokens aceptados y de quién son. Vaciarlo equivale a que caduquen. */
   const accessTokens = new Map<string, FakeUser>();
   const refreshTokens = new Map<string, FakeUser>();
+  const preferences: Record<string, Record<string, unknown>> = {};
   let sequence = 0;
 
   const openSession = (user: FakeUser) => {
@@ -133,6 +134,11 @@ export const createFakeApi = () => {
     }
 
     if (route === "GET /auth/me") return [200, { user: publicUser(user) }];
+    if (url === "/users/me/preferences") {
+      const defaults = { email_notifications: true, language: "auto", date_format: "auto" };
+      preferences[user.id] = { ...defaults, ...preferences[user.id], ...body };
+      return [200, { preferences: preferences[user.id] }];
+    }
     if (route === "GET /activity") return [200, { activities }];
     if (route === "GET /notification") return [200, { data: [] }];
     if (route === "GET /document/categories") return [200, { categories: [{ id: "c1", name: "Legal" }] }];

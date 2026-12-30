@@ -11,6 +11,7 @@ import { useResource } from "@/hooks/resource/useResource";
 import { useAuth } from "@/contexts/AuthContext";
 import { isLegal, isVolunteer } from "@/config/permissions";
 import { getPersonalHours, getUpcoming } from "@/lib/personalStats";
+import { t, tNumber } from "@/i18n";
 
 interface StatCardProps {
   label: string;
@@ -29,7 +30,7 @@ const StatCard: React.FC<StatCardProps> = ({ label, value, icon: Icon, iconClass
       </div>
       <div>
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <p className="text-2xl font-bold text-foreground">{value ?? "—"}</p>
+        <p className="text-2xl font-bold text-foreground">{tNumber(value ?? "—")}</p>
       </div>
     </div>
   </Card>
@@ -51,7 +52,7 @@ const StatsError: React.FC<{ queries: Query[] }> = ({ queries }) => {
   return (
     <div className="mt-6 flex justify-center">
       <LoadError
-        message="Some figures could not be loaded."
+        message={t("Some figures could not be loaded.")}
         onRetry={() => failed.forEach((query) => query.refetch())}
       />
     </div>
@@ -65,10 +66,10 @@ const CoordinatorStats = () => {
   return (
     <>
       <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard label="Active Volunteers" value={stats.data?.totalVolunteers} icon={Users} {...BLUE} />
-        <StatCard label="Active Events" value={stats.data?.activeActivities} icon={Calendar} {...GREEN} />
-        <StatCard label="Hours This Month" value={stats.data?.hoursThisMonth} icon={Plus} {...AMBER} />
-        <StatCard label="Entries to Review" value={pending.data?.length} icon={Hourglass} {...BLUE} />
+        <StatCard label={t("Active Volunteers")} value={stats.data?.totalVolunteers} icon={Users} {...BLUE} />
+        <StatCard label={t("Active Events")} value={stats.data?.activeActivities} icon={Calendar} {...GREEN} />
+        <StatCard label={t("Hours This Month")} value={stats.data?.hoursThisMonth} icon={Plus} {...AMBER} />
+        <StatCard label={t("Entries to Review")} value={pending.data?.length} icon={Hourglass} {...BLUE} />
       </div>
       <StatsError queries={[stats, pending]} />
     </>
@@ -84,9 +85,9 @@ const VolunteerStats = () => {
   return (
     <>
       <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard label="My Upcoming Activities" value={upcoming} icon={Calendar} {...GREEN} />
-        <StatCard label="My Hours This Month" value={hours?.thisMonth} icon={Plus} {...AMBER} />
-        <StatCard label="My Hours Pending Approval" value={hours?.pending} icon={Hourglass} {...BLUE} />
+        <StatCard label={t("My Upcoming Activities")} value={upcoming} icon={Calendar} {...GREEN} />
+        <StatCard label={t("My Hours This Month")} value={hours?.thisMonth} icon={Plus} {...AMBER} />
+        <StatCard label={t("My Hours Pending Approval")} value={hours?.pending} icon={Hourglass} {...BLUE} />
       </div>
       <StatsError queries={[profile, worklog]} />
     </>
@@ -100,9 +101,9 @@ const LegalStats = () => {
   return (
     <>
       <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <StatCard label="Restricted Documents" value={restricted} icon={Lock} {...AMBER} />
+        <StatCard label={t("Restricted Documents")} value={restricted} icon={Lock} {...AMBER} />
         <StatCard
-          label="Documents for Everyone"
+          label={t("Documents for Everyone")}
           value={resources.data && resources.data.length - restricted}
           icon={FileText}
           {...BLUE}
@@ -124,11 +125,10 @@ export const DashboardHero = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center">
           <h1 className="text-4xl font-bold text-foreground mb-4">
-            Welcome to VoluntALIA Volunteer Portal
+            {t("Welcome to VoluntALIA Volunteer Portal")}
           </h1>
           <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Empowering communities through organized volunteer efforts.
-            Track your impact, connect with others, and make a difference.
+            {t("Empowering communities through organized volunteer efforts. Track your impact, connect with others, and make a difference.")}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -138,11 +138,11 @@ export const DashboardHero = () => {
               onClick={() => navigate(volunteer || legal ? "/profile" : "/activities")}
             >
               {volunteer || legal ? <User className="h-5 w-5 mr-2" /> : <Plus className="h-5 w-5 mr-2" />}
-              {volunteer || legal ? "My Profile" : "View Activities"}
+              {volunteer || legal ? t("My Profile") : t("View Activities")}
             </Button>
             <Button variant="outline" size="lg" className="shadow-soft" onClick={() => navigate(legal ? "/resources" : "/hours")}>
               {legal ? <FileText className="h-5 w-5 mr-2" /> : <Calendar className="h-5 w-5 mr-2" />}
-              {legal ? "Documents" : "My Hours"}
+              {legal ? t("Documents") : t("My Hours")}
             </Button>
           </div>
         </div>

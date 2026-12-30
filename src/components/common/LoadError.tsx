@@ -1,5 +1,6 @@
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n";
 
 interface LoadErrorProps {
   message: string;
@@ -12,7 +13,7 @@ export const LoadError: React.FC<LoadErrorProps> = ({ message, onRetry }) => (
     <AlertCircle className="h-4 w-4 shrink-0" />
     <span>{message}</span>
     <Button variant="outline" size="sm" onClick={onRetry}>
-      Try again
+      {t("Try again")}
     </Button>
   </div>
 );

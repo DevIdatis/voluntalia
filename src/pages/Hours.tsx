@@ -21,6 +21,7 @@ import { isCoordinator } from "@/config/permissions";
 import { useHoursPage } from "@/hooks/pages/useHoursPage";
 import { usePendingWorkLogs } from "@/hooks/workLog/usePendingWorkLogs";
 import { useSearchParams } from "react-router-dom";
+import { t, tData, tHours } from "@/i18n";
 
 const MyHours: React.FC = () => {
   const {
@@ -61,7 +62,7 @@ const MyHours: React.FC = () => {
       </div>
     );
 
-  if (error) return <p className="text-destructive">Error loading hours</p>;
+  if (error) return <p className="text-destructive">{t("Error loading hours")}</p>;
 
   return (
       <>
@@ -72,11 +73,11 @@ const MyHours: React.FC = () => {
         <SearchFilterBar
           searchTerm={searchAndFilter.searchTerm}
           onSearchChange={searchAndFilter.setSearchTerm}
-          searchPlaceholder="Search hours by description or activity..."
+          searchPlaceholder={t("Search hours by description or activity...")}
           filterValue={searchAndFilter.filters.status}
           onFilterChange={(value) => searchAndFilter.setCustomFilter('status', value)}
           filterOptions={filterOptions}
-          filterPlaceholder="All Status"
+          filterPlaceholder={t("All Status")}
           actions={
             <>
               <Button
@@ -84,19 +85,19 @@ const MyHours: React.FC = () => {
                 className="bg-gradient-primary hover:shadow-hover transition-smooth"
               >
                 <Plus className="h-4 w-4 mr-2" />
-                Log Hours
+                {t("Log Hours")}
               </Button>
               <Dialog open={logHoursModal.isOpen} onOpenChange={(open) => !open && closeForm()}>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
-                    <DialogTitle>{editingEntry ? "Edit Hours" : "Log Volunteer Hours"}</DialogTitle>
+                    <DialogTitle>{editingEntry ? t("Edit Hours") : t("Log Volunteer Hours")}</DialogTitle>
                     <DialogDescription>
-                      {editingEntry ? "Update your hour entry" : "Record your volunteer time for approval"}
+                      {editingEntry ? t("Update your hour entry") : t("Record your volunteer time for approval")}
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="date">Week</Label>
+                      <Label htmlFor="date">{t("Week")}</Label>
                       <Input
                         id="date"
                         type="date"
@@ -107,36 +108,39 @@ const MyHours: React.FC = () => {
                       />
                       <p id="date-help" className="text-sm text-muted-foreground">
                         {week
-                          ? `Saved in the week of Monday, ${formatDate(week.start, { format: 'medium' })}`
-                          : 'Choose any day of the week'}
+                          ? t("Saved in the week of Monday, {name}", { name: formatDate(week.start, { format: 'medium' }) })
+                          : t("Choose any day of the week")}
                       </p>
                       {form.errors.date && (
                         <p className="text-sm text-destructive">{form.errors.date}</p>
                       )}
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="hours">Hours Worked</Label>
+                      <Label htmlFor="hours">{t("Hours Worked")}</Label>
                       <Input
                         id="hours"
                         type="number"
                         step="0.5"
                         min="0"
-                        placeholder="e.g. 4.5"
+                        placeholder={t("e.g. 4.5")}
                         value={form.formData.hours}
                         onChange={(e) => form.updateField('hours', e.target.value)}
                         aria-describedby="hours-help"
                       />
                       <p id="hours-help" className="text-sm text-muted-foreground">
                         {week
-                          ? `Up to ${week.hoursLeft} available (limit: ${MAX_WEEKLY_HOURS} per week)`
-                          : `Limit: ${MAX_WEEKLY_HOURS} per week`}
+                          ? t("Up to {left} available (limit: {limit} per week)", {
+                              left: week.hoursLeft,
+                              limit: MAX_WEEKLY_HOURS,
+                            })
+                          : t("Limit: {name} per week", { name: MAX_WEEKLY_HOURS })}
                       </p>
                       {form.errors.hours && (
                         <p className="text-sm text-destructive">{form.errors.hours}</p>
                       )}
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="activity">Activity (Optional)</Label>
+                      <Label htmlFor="activity">{t("Activity (Optional)")}</Label>
                       <Select
                         value={form.formData.activity?.id ? String(form.formData.activity.id) : 'none'}
                         onValueChange={(value) =>
@@ -148,10 +152,10 @@ const MyHours: React.FC = () => {
                         }
                       >
                         <SelectTrigger id="activity">
-                          <SelectValue placeholder="Select an activity" />
+                          <SelectValue placeholder={t("Select an activity")} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="none">No specific activity</SelectItem>
+                          <SelectItem value="none">{t("No specific activity")}</SelectItem>
                           {activities.map((act) => (
                             <SelectItem key={act.id} value={String(act.id)}>
                               {act.title}
@@ -161,10 +165,10 @@ const MyHours: React.FC = () => {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="description">Description</Label>
+                      <Label htmlFor="description">{t("Description")}</Label>
                       <Textarea
                         id="description"
-                        placeholder="Describe what you did during your volunteer time..."
+                        placeholder={t("Describe what you did during your volunteer time...")}
                         value={form.formData.description}
                         onChange={(e) => form.updateField('description', e.target.value)}
                         rows={3}
@@ -176,13 +180,13 @@ const MyHours: React.FC = () => {
                   </div>
                   <DialogFooter>
                     <Button variant="outline" onClick={closeForm}>
-                      Cancel
+                      {t("Cancel")}
                     </Button>
                     <Button 
                       onClick={handleSubmitHours}
                       disabled={isSubmitting}
                     >
-                      {isSubmitting ? "Saving..." : (editingEntry ? "Update Hours" : "Log Hours")}
+                      {isSubmitting ? t("Saving...") : (editingEntry ? t("Update Hours") : t("Log Hours"))}
                     </Button>
                   </DialogFooter>
                 </DialogContent>
@@ -201,7 +205,10 @@ const MyHours: React.FC = () => {
                   <div>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <Clock className="h-5 w-5 text-primary" />
-                      {entry.hours} {entry.hours === 1 ? 'hour' : 'hours'} - Week of {formatDate(entry.weekStart, { format: 'medium' })}
+                      {t("{hours} - Week of {date}", {
+                        hours: tHours(entry.hours),
+                        date: formatDate(entry.weekStart, { format: 'medium' }),
+                      })}
                     </CardTitle>
                     <CardDescription className="mt-1">
                       {entry.activity && `• ${entry.activity.title}`}
@@ -215,13 +222,13 @@ const MyHours: React.FC = () => {
                         'destructive'
                       }
                     >
-                      {entry.status || 'pending'}
+                      {tData(entry.status || 'pending')}
                     </Badge>
                     <Button 
                       variant="ghost" 
                       size="sm"
                       onClick={() => handleEditEntry(entry)}
-                      aria-label="Edit entry"
+                      aria-label={t("Edit entry")}
                       disabled={entry.status === 'approved'}
                     >
                       <Edit className="h-4 w-4" />
@@ -230,7 +237,7 @@ const MyHours: React.FC = () => {
                       variant="ghost" 
                       size="sm"
                       onClick={() => handleDeleteEntry(entry)}
-                      aria-label="Delete entry"
+                      aria-label={t("Delete entry")}
                       disabled={entry.status === 'approved'}
                       className="text-destructive hover:text-destructive"
                     >
@@ -252,14 +259,14 @@ const MyHours: React.FC = () => {
               <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-lg font-medium mb-2">
                 {searchAndFilter.searchTerm || (searchAndFilter.filters.status ?? 'all') !== 'all' 
-                  ? "No hours found" 
-                  : "No hours logged yet"
+                  ? t("No hours found")
+                  : t("No hours logged yet")
                 }
               </p>
               <p className="text-muted-foreground">
                 {searchAndFilter.searchTerm || (searchAndFilter.filters.status ?? 'all') !== 'all'
-                  ? "Try adjusting your search or filter criteria."
-                  : "Start by logging your first volunteer hours!"
+                  ? t("Try adjusting your search or filter criteria.")
+                  : t("Start by logging your first volunteer hours!")
                 }
               </p>
             </CardContent>
@@ -288,8 +295,8 @@ const Hours: React.FC = () => {
 
   return (
     <PageLayout
-      title="Volunteer Hours"
-      description="Track and manage your volunteer time contributions"
+      title={t("Volunteer Hours")}
+      description={t("Track and manage your volunteer time contributions")}
     >
       {canReview ? (
         <Tabs
@@ -299,9 +306,9 @@ const Hours: React.FC = () => {
           }
         >
           <TabsList className="mb-6">
-            <TabsTrigger value="mine">My Hours</TabsTrigger>
+            <TabsTrigger value="mine">{t("My Hours")}</TabsTrigger>
             <TabsTrigger value="pending">
-              To Review{pending ? ` (${pending.length})` : ""}
+              {pending ? t("To Review ({count})", { count: pending.length }) : t("To Review")}
             </TabsTrigger>
           </TabsList>
           <TabsContent value="mine">

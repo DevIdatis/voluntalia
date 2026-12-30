@@ -23,6 +23,7 @@ import { useConfirmDialog } from "@/hooks/common/useConfirmDialog";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { getPreviewUrl } from "@/services/resourceService";
 import { getApiErrorMessage } from "@/lib/apiError";
+import { t, tCapitalized } from "@/i18n";
 
 const ALL = "all";
 // Formatos que el navegador muestra sin ejecutar nada
@@ -63,8 +64,8 @@ const Resources = () => {
     const tab = window.open("", "_blank");
     if (!tab) {
       toast({
-        title: "Preview Blocked",
-        description: "Allow pop-ups for this site to preview resources.",
+        title: t("Preview Blocked"),
+        description: t("Allow pop-ups for this site to preview resources."),
         variant: "destructive",
       });
       return;
@@ -77,8 +78,8 @@ const Resources = () => {
     } catch {
       tab.close();
       toast({
-        title: "Preview Failed",
-        description: `Could not open "${resource.filename}".`,
+        title: t("Preview Failed"),
+        description: t("Could not open \"{name}\".", { name: resource.filename }),
         variant: "destructive",
       });
     }
@@ -86,21 +87,21 @@ const Resources = () => {
 
   const handleDelete = (resource: Resource) => {
     confirmDialog.showDialog({
-      title: "Delete Resource",
-      description: `Are you sure you want to delete "${resource.filename}"? This action cannot be undone.`,
-      confirmText: "Delete",
+      title: t("Delete Resource"),
+      description: t("Are you sure you want to delete \"{name}\"? This action cannot be undone.", { name: resource.filename }),
+      confirmText: t("Delete"),
       variant: "destructive",
       onConfirm: async () => {
         try {
           await deleteResource.mutateAsync(resource.id);
           toast({
-            title: "Resource Deleted",
-            description: "Resource has been removed.",
+            title: t("Resource Deleted"),
+            description: t("Resource has been removed."),
           });
         } catch (error) {
           toast({
-            title: "Error",
-            description: getApiErrorMessage(error, "Failed to delete resource. Please try again."),
+            title: t("Error"),
+            description: getApiErrorMessage(error, t("Failed to delete resource. Please try again.")),
             variant: "destructive",
           });
         }
@@ -111,20 +112,20 @@ const Resources = () => {
   const handleToggleRestricted = (resource: Resource) => {
     const restricted = !resource.restricted;
     confirmDialog.showDialog({
-      title: restricted ? "Restrict Resource" : "Remove Restriction",
+      title: restricted ? t("Restrict Resource") : t("Remove Restriction"),
       description: restricted
-        ? `Only coordinators and legal will be able to see "${resource.filename}". Volunteers who already downloaded it keep their copy.`
-        : `Every volunteer will be able to see and download "${resource.filename}".`,
-      confirmText: restricted ? "Restrict" : "Make visible to everyone",
+        ? t("Only coordinators and legal will be able to see \"{name}\". Volunteers who already downloaded it keep their copy.", { name: resource.filename })
+        : t("Every volunteer will be able to see and download \"{name}\".", { name: resource.filename }),
+      confirmText: restricted ? t("Restrict") : t("Make visible to everyone"),
       variant: restricted ? "default" : "destructive",
       onConfirm: async () => {
         try {
           await setRestricted.mutateAsync({ id: resource.id, restricted });
-          toast({ title: restricted ? "Resource Restricted" : "Resource Visible to Everyone" });
+          toast({ title: restricted ? t("Resource Restricted") : t("Resource Visible to Everyone") });
         } catch (error) {
           toast({
-            title: "Error",
-            description: getApiErrorMessage(error, "Failed to update resource. Please try again."),
+            title: t("Error"),
+            description: getApiErrorMessage(error, t("Failed to update resource. Please try again.")),
             variant: "destructive",
           });
         }
@@ -144,10 +145,10 @@ const Resources = () => {
   const totalDownloads = resources.reduce((sum, r) => sum + r.downloads, 0);
 
   const tabs = [
-    { value: ALL, label: "All", items: filteredResources },
+    { value: ALL, label: t("All"), items: filteredResources },
     ...types.map((type) => ({
       value: type.name,
-      label: type.name.charAt(0).toUpperCase() + type.name.slice(1).toLowerCase(),
+      label: tCapitalized(type.name),
       items: filteredResources.filter((r) => r.resourceTypeId === type.id),
     })),
   ];
@@ -157,8 +158,8 @@ const Resources = () => {
       <Navigation />
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Resources</h1>
-          <p className="text-muted-foreground mt-2">Access training materials, tools, and important documents</p>
+          <h1 className="text-3xl font-bold text-foreground">{t("Resources")}</h1>
+          <p className="text-muted-foreground mt-2">{t("Access training materials, tools, and important documents")}</p>
         </div>
 
         {/* Stats Cards */}
@@ -169,7 +170,7 @@ const Resources = () => {
                 <FileText className="h-8 w-8 text-primary" />
                 <div className="ml-4">
                   <p className="text-2xl font-bold text-foreground">{resources.length}</p>
-                  <p className="text-sm text-muted-foreground">Total Resources</p>
+                  <p className="text-sm text-muted-foreground">{t("Total Resources")}</p>
                 </div>
               </div>
             </CardContent>
@@ -180,7 +181,7 @@ const Resources = () => {
                 <Download className="h-8 w-8 text-soft-green" />
                 <div className="ml-4">
                   <p className="text-2xl font-bold text-foreground">{totalDownloads}</p>
-                  <p className="text-sm text-muted-foreground">Total Downloads</p>
+                  <p className="text-sm text-muted-foreground">{t("Total Downloads")}</p>
                 </div>
               </div>
             </CardContent>
@@ -191,7 +192,7 @@ const Resources = () => {
                 <BookOpen className="h-8 w-8 text-warm-accent" />
                 <div className="ml-4">
                   <p className="text-2xl font-bold text-foreground">{countByType('course')}</p>
-                  <p className="text-sm text-muted-foreground">Training Courses</p>
+                  <p className="text-sm text-muted-foreground">{t("Training Courses")}</p>
                 </div>
               </div>
             </CardContent>
@@ -202,7 +203,7 @@ const Resources = () => {
                 <Video className="h-8 w-8 text-destructive" />
                 <div className="ml-4">
                   <p className="text-2xl font-bold text-foreground">{countByType('video')}</p>
-                  <p className="text-sm text-muted-foreground">Video Resources</p>
+                  <p className="text-sm text-muted-foreground">{t("Video Resources")}</p>
                 </div>
               </div>
             </CardContent>
@@ -216,7 +217,7 @@ const Resources = () => {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search resources by title, description, or tags..."
+                  placeholder={t("Search resources by title, description, or tags...")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
@@ -228,10 +229,10 @@ const Resources = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="all">{t("All Categories")}</SelectItem>
                   {categories.map((t) => (
                     <SelectItem key={t.id} value={t.id}>
-                      {t.name.charAt(0).toUpperCase() + t.name.slice(1).toLowerCase()}
+                      {tCapitalized(t.name)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -242,7 +243,7 @@ const Resources = () => {
                   className="bg-gradient-primary hover:shadow-hover transition-smooth"
                 >
                   <Plus className="h-4 w-4 mr-2" />
-                  Upload Resource
+                  {t("Upload Resource")}
                 </Button>
               )}
             </div>
@@ -253,7 +254,7 @@ const Resources = () => {
         {isLoading ? (
           <Spinner size="lg" color="text-primary" />
         ) : isError ? (
-          <p className="text-center text-destructive py-8">Error loading resources</p>
+          <p className="text-center text-destructive py-8">{t("Error loading resources")}</p>
         ) : (
           <Tabs defaultValue={ALL} className="space-y-6">
             <TabsList className="flex h-auto w-full flex-wrap">
@@ -267,7 +268,7 @@ const Resources = () => {
             {tabs.map((tab) => (
               <TabsContent key={tab.value} value={tab.value}>
                 {tab.items.length === 0 ? (
-                  <p className="text-center text-muted-foreground py-8">No resources found</p>
+                  <p className="text-center text-muted-foreground py-8">{t("No resources found")}</p>
                 ) : (
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {tab.items.map((resource) => (

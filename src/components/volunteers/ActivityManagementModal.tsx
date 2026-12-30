@@ -6,6 +6,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Trash2 } from "lucide-react";
 import { User } from "@/types/user";
 import { ActivityTask } from "@/types/activity";
+import { t } from "@/i18n";
 
 interface ActivityManagementModalProps {
   isOpen: boolean;
@@ -39,7 +40,7 @@ export const ActivityManagementModal: React.FC<ActivityManagementModalProps> = (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Activities for {volunteer.name}</DialogTitle>
+          <DialogTitle>{t("Activities for {name}", { name: volunteer.name })}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3">
@@ -57,26 +58,26 @@ export const ActivityManagementModal: React.FC<ActivityManagementModalProps> = (
                   size="sm"
                   className="h-7 w-7 p-0 text-destructive hover:text-destructive"
                   onClick={() => onRemoveActivity(volunteer.id, activity.id)}
-                  aria-label={`Remove ${activity.title}`}
+                  aria-label={t("Remove {name}", { name: activity.title })}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
             ))
           ) : (
-            <p className="text-sm text-muted-foreground">No activities assigned yet.</p>
+            <p className="text-sm text-muted-foreground">{t("No activities assigned yet.")}</p>
           )}
 
           <div>
-            <Label>Assign new activity</Label>
+            <Label>{t("Assign new activity")}</Label>
             <Command className="rounded-lg border shadow-sm">
               <CommandInput
-                placeholder="Search activity…"
+                placeholder={t("Search activity…")}
                 value={searchActivity}
                 onValueChange={onSearchActivityChange}
               />
-              <CommandList>
-                <CommandEmpty>No activities found.</CommandEmpty>
+              <CommandList label={t("Activities")}>
+                <CommandEmpty>{t("No activities found.")}</CommandEmpty>
                 <CommandGroup>
                   {availableActivities
                     .slice(0, 5)
@@ -98,7 +99,7 @@ export const ActivityManagementModal: React.FC<ActivityManagementModalProps> = (
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Close
+            {t("Close")}
           </Button>
         </DialogFooter>
       </DialogContent>

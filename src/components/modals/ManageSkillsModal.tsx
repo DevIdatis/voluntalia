@@ -13,6 +13,7 @@ import { getApiErrorMessage } from "@/lib/apiError";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, X, Check } from "lucide-react";
 import { Skill } from "@/types/skill";
+import { t } from "@/i18n";
 
 interface ManageSkillsModalProps {
   open: boolean;
@@ -39,13 +40,13 @@ export const ManageSkillsModal = ({ open, onOpenChange }: ManageSkillsModalProps
       { name: newSkillName.trim() },
       {
         onSuccess: () => {
-          toast({ title: "Skill created successfully" });
+          toast({ title: t("Skill created successfully") });
           setNewSkillName("");
         },
         onError: (error) => {
           toast({
-            title: "Error creating skill",
-            description: getApiErrorMessage(error, "Please try again."),
+            title: t("Error creating skill"),
+            description: getApiErrorMessage(error, t("Please try again.")),
             variant: "destructive",
           });
         },
@@ -60,21 +61,21 @@ export const ManageSkillsModal = ({ open, onOpenChange }: ManageSkillsModalProps
     );
     if (alreadyExists) {
       toast({
-        title: "A skill with this name already exists"})
+        title: t("A skill with this name already exists")})
       return;
     }
     updateMutation.mutate(
       { id: editingSkill.id, skill: { name: editName.trim() } },
       {
         onSuccess: () => {
-          toast({ title: "Skill updated successfully" });
+          toast({ title: t("Skill updated successfully") });
           setEditingSkill(null);
           setEditName("");
         },
         onError: (error) => {
           toast({
-            title: "Error updating skill",
-            description: getApiErrorMessage(error, "Please try again."),
+            title: t("Error updating skill"),
+            description: getApiErrorMessage(error, t("Please try again.")),
             variant: "destructive",
           });
         },
@@ -84,18 +85,18 @@ export const ManageSkillsModal = ({ open, onOpenChange }: ManageSkillsModalProps
 
   const handleDelete = (skill: Skill) => {
     confirmDialog.showDialog({
-      title: "Delete Skill",
-      description: `"${skill.name}" will also be removed from every volunteer who has it.`,
-      confirmText: "Delete",
+      title: t("Delete Skill"),
+      description: t("\"{name}\" will also be removed from every volunteer who has it.", { name: skill.name }),
+      confirmText: t("Delete"),
       variant: "destructive",
       onConfirm: async () => {
         try {
           await deleteMutation.mutateAsync(skill.id);
-          toast({ title: "Skill deleted successfully" });
+          toast({ title: t("Skill deleted successfully") });
         } catch (error) {
           toast({
-            title: "Error deleting skill",
-            description: getApiErrorMessage(error, "Please try again."),
+            title: t("Error deleting skill"),
+            description: getApiErrorMessage(error, t("Please try again.")),
             variant: "destructive",
           });
         }
@@ -127,19 +128,19 @@ export const ManageSkillsModal = ({ open, onOpenChange }: ManageSkillsModalProps
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Manage Skills</DialogTitle>
+          <DialogTitle>{t("Manage Skills")}</DialogTitle>
           <DialogDescription>
-            Create, edit, or delete skills for volunteers
+            {t("Create, edit, or delete skills for volunteers")}
           </DialogDescription>
         </DialogHeader>
 
         {isLoading ? (
-          <div>Loading skills...</div>
+          <div>{t("Loading skills...")}</div>
         ) : (
           <div className="space-y-6">
             <div className="flex gap-2">
               <Input
-                placeholder="Enter new skill name..."
+                placeholder={t("Enter new skill name...")}
                 value={newSkillName}
                 onChange={(e) => setNewSkillName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleCreate()}
@@ -149,15 +150,15 @@ export const ManageSkillsModal = ({ open, onOpenChange }: ManageSkillsModalProps
                 disabled={createMutation.isPending || !newSkillName.trim() || alreadyExists}
               >
                 <Plus className="h-4 w-4 mr-2" />
-                Add
+                {t("Add")}
               </Button>
             </div>
 
             <div className="space-y-3">
-              <h4 className="text-sm font-medium">All Skills</h4>
+              <h4 className="text-sm font-medium">{t("All Skills")}</h4>
               <div className="max-h-[400px] overflow-y-auto space-y-2">
                 {filteredSkills.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No matching skills. You can create this one!</p>
+                  <p className="text-sm text-muted-foreground">{t("No matching skills. You can create this one!")}</p>
                 ) : (
                   filteredSkills.map((skill) => (
                     <div key={skill.id} className="flex items-center justify-between p-3 bg-secondary rounded-lg">
@@ -173,7 +174,7 @@ export const ManageSkillsModal = ({ open, onOpenChange }: ManageSkillsModalProps
                             size="sm"
                             variant="ghost"
                             onClick={handleUpdate}
-                            aria-label="Save"
+                            aria-label={t("Save")}
                             disabled={updateMutation.isPending}
                           >
                             <Check className="h-4 w-4" />
@@ -182,7 +183,7 @@ export const ManageSkillsModal = ({ open, onOpenChange }: ManageSkillsModalProps
                             size="sm"
                             variant="ghost"
                             onClick={cancelEdit}
-                            aria-label="Cancel"
+                            aria-label={t("Cancel")}
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -197,7 +198,7 @@ export const ManageSkillsModal = ({ open, onOpenChange }: ManageSkillsModalProps
                               size="sm"
                               variant="ghost"
                               onClick={() => startEdit(skill)}
-                              aria-label={`Edit ${skill.name}`}
+                              aria-label={t("Edit {name}", { name: skill.name })}
                             >
                               <Pencil className="h-4 w-4" />
                             </Button>
@@ -205,7 +206,7 @@ export const ManageSkillsModal = ({ open, onOpenChange }: ManageSkillsModalProps
                               size="sm"
                               variant="ghost"
                               onClick={() => handleDelete(skill)}
-                              aria-label={`Delete ${skill.name}`}
+                              aria-label={t("Delete {name}", { name: skill.name })}
                               disabled={deleteMutation.isPending}
                             >
                               <Trash2 className="h-4 w-4" />

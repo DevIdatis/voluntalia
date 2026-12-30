@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AxiosError, AxiosHeaders } from "axios";
 import { getApiErrorCode, getApiErrorMessage } from "./apiError";
 import { formatDate, todayISO } from "./formatDate";
@@ -12,6 +12,9 @@ import { getPersonalHours, getUpcoming } from "./personalStats";
 import { ActivityTask } from "@/types/activity";
 import { User } from "@/types/user";
 import { WorkLog } from "@/types/workLog";
+
+// El idioma automático es el del navegador; en Node, el del equipo que ejecuta las pruebas
+vi.stubGlobal("navigator", { language: "en-US" });
 
 const apiError = (status: number, data: unknown) => {
   const config = { headers: new AxiosHeaders() };

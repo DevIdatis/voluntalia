@@ -4,6 +4,7 @@ import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
+import { t } from "@/i18n";
 
 /** Primer acceso: la API no deja usar nada más hasta cambiar la contraseña inicial. */
 const ChangePassword = () => {
@@ -17,15 +18,15 @@ const ChangePassword = () => {
       <Card className="w-full max-w-md shadow-card">
         <CardHeader>
           <Logo />
-          <CardTitle>Choose your own password</CardTitle>
+          <CardTitle>{t("Choose your own password")}</CardTitle>
           <CardDescription>
-            Your initial password was created by a coordinator. Replace it to start using VoluntALIA.
+            {t("Your initial password was created by a coordinator. Replace it to start using VoluntALIA.")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <ChangePasswordForm />
           <Button variant="ghost" onClick={logout}>
-            Sign out
+            {t("Sign out")}
           </Button>
         </CardContent>
       </Card>

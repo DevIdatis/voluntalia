@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import React from "react";
+import { tNumber } from "@/i18n";
 
 interface StatItem {
   key: string;
@@ -40,7 +41,7 @@ export const StatsGrid: React.FC<StatsGridProps> = ({
               )}
               <div className={stat.icon ? "ml-4" : ""}>
                 <p className="text-2xl font-bold text-foreground">
-                  {stat.value}
+                  {tNumber(stat.value)}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {stat.label}

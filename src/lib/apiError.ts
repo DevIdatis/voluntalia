@@ -1,4 +1,5 @@
 import { isAxiosError } from "axios";
+import { translateApiMessage } from "@/i18n/apiMessages";
 
 /** Mensaje de la API ({ error: string | string[] }) o, si no lo hay, el alternativo. */
 export const getApiErrorMessage = (error: unknown, fallback: string): string => {
@@ -8,8 +9,8 @@ export const getApiErrorMessage = (error: unknown, fallback: string): string => 
     return fallback;
   }
   const message = error.response.data?.error;
-  if (Array.isArray(message)) return message.join(". ");
-  return typeof message === "string" && message ? message : fallback;
+  if (Array.isArray(message)) return message.map(translateApiMessage).join(". ");
+  return typeof message === "string" && message ? translateApiMessage(message) : fallback;
 };
 
 /** Código de error de la API, si lo envía (p. ej. INVALID_TOKEN). */

@@ -7,6 +7,17 @@ import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { useLocation, useNavigate, NavLink } from "react-router-dom";
 import { ROUTE_PERMISSIONS } from "@/config/permissions";
 import { canAccessRoute } from "@/lib/permissions";
+import { msg, t } from "@/i18n";
+
+const NAV_ITEMS = [
+  { name: msg("Dashboard"), href: "/", icon: Heart, roles: ROUTE_PERMISSIONS.DASHBOARD },
+  { name: msg("Volunteers"), href: "/volunteers", icon: Users, roles: ROUTE_PERMISSIONS.VOLUNTEERS },
+  { name: msg("Activities"), href: "/activities", icon: Activity, roles: ROUTE_PERMISSIONS.ACTIVITIES },
+  { name: msg("Hours"), href: "/hours", icon: Clock, roles: ROUTE_PERMISSIONS.HOURS },
+  { name: msg("Resources"), href: "/resources", icon: FileText, roles: ROUTE_PERMISSIONS.RESOURCES },
+  { name: msg("Notifications"), href: "/notifications", icon: Bell, roles: ROUTE_PERMISSIONS.NOTIFICATIONS },
+  { name: msg("Settings"), href: "/settings", icon: Settings, roles: ROUTE_PERMISSIONS.SETTINGS },
+];
 
 export const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -15,19 +26,10 @@ export const Navigation = () => {
   const navigate = useNavigate();
   const location = useLocation(); // 👈 para saber la ruta actual
   
-  const navItems = useMemo(() => [
-    { name: "Dashboard", href: "/", icon: Heart, roles: ROUTE_PERMISSIONS.DASHBOARD },
-    { name: "Volunteers", href: "/volunteers", icon: Users, roles: ROUTE_PERMISSIONS.VOLUNTEERS },
-    { name: "Activities", href: "/activities", icon: Activity, roles: ROUTE_PERMISSIONS.ACTIVITIES },
-    { name: "Hours", href: "/hours", icon: Clock, roles: ROUTE_PERMISSIONS.HOURS },
-    { name: "Resources", href: "/resources", icon: FileText, roles: ROUTE_PERMISSIONS.RESOURCES },
-    { name: "Notifications", href: "/notifications", icon: Bell, roles: ROUTE_PERMISSIONS.NOTIFICATIONS },
-    { name: "Settings", href: "/settings", icon: Settings, roles: ROUTE_PERMISSIONS.SETTINGS },
-  ], []);
 
-  const allowedNavItems = useMemo(() => navItems.filter(item => 
+  const allowedNavItems = useMemo(() => NAV_ITEMS.filter(item =>
     canAccessRoute(user, item.roles)
-  ), [navItems, user]);
+  ), [user]);
 
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -89,12 +91,12 @@ export const Navigation = () => {
                         ? "bg-gradient-primary text-primary-foreground shadow-soft"
                         : "text-muted-foreground hover:text-foreground hover:bg-accent"
                     }`}
-                    aria-label={item.name}
-                    title={item.name}
+                    aria-label={t(item.name)}
+                    title={t(item.name)}
                   >
                     <Icon className="h-4 w-4" />
                     {/* label: icons only below xl, where the labels do not fit */}
-                    <span className="hidden xl:inline">{item.name}</span>
+                    <span className="hidden xl:inline">{t(item.name)}</span>
                   </NavLink>
                 );
               })}
@@ -108,22 +110,22 @@ export const Navigation = () => {
               size="sm" 
               className="shadow-soft"
               onClick={handleProfileClick}
-              aria-label="Profile"
-              title="Profile"
+              aria-label={t("Profile")}
+              title={t("Profile")}
             >
               <Users className="h-4 w-4 mr-2" />
-              <span className="hidden xl:inline">Profile</span>
+              <span className="hidden xl:inline">{t("Profile")}</span>
             </Button>
             <Button 
               variant="ghost" 
               size="sm" 
               onClick={openLogoutConfirm}
-              aria-label="Logout"
-              title="Logout"
+              aria-label={t("Logout")}
+              title={t("Logout")}
               className="text-red-600 hover:text-red-700"
             >
               <LogOut className="h-4 w-4 mr-2" />
-              <span className="hidden lg:inline">Logout</span>
+              <span className="hidden lg:inline">{t("Logout")}</span>
             </Button>
           </div>
 
@@ -135,7 +137,7 @@ export const Navigation = () => {
               onClick={() => setIsOpen(!isOpen)}
               aria-expanded={isOpen}
               aria-controls="mobile-menu"
-              aria-label={isOpen ? "Close main menu" : "Open main menu"}
+              aria-label={isOpen ? t("Close main menu") : t("Open main menu")}
             >
               <Menu className="h-5 w-5" />
             </Button>
@@ -163,7 +165,7 @@ export const Navigation = () => {
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsOpen(false)}
-                    aria-label="Close menu"
+                    aria-label={t("Close menu")}
                   >
                     ✕
                   </Button>
@@ -187,7 +189,7 @@ export const Navigation = () => {
                     }`}
                   >
                     <Icon className="h-5 w-5" />
-                    <span>{item.name}</span>
+                    <span>{t(item.name)}</span>
                   </NavLink>
                 );
               })}
@@ -202,11 +204,11 @@ export const Navigation = () => {
                   className={({ isActive }) => `w-full flex items-center px-3 py-3 rounded-md text-base font-medium justify-start space-x-3 transition-smooth ${
                     isActive ? "bg-gradient-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-accent"
                   }`}
-                  aria-label="Profile"
-                  title="Profile"
+                  aria-label={t("Profile")}
+                  title={t("Profile")}
                 >
                   <Users className="h-5 w-5 mr-2" />
-                  <span>Profile</span>
+                  <span>{t("Profile")}</span>
                 </NavLink>
                 <button
                   className="w-full flex items-center px-3 py-3 rounded-md text-base font-medium justify-start space-x-3 text-red-600 hover:text-red-700"
@@ -214,11 +216,11 @@ export const Navigation = () => {
                     setIsOpen(false);
                     openLogoutConfirm();
                   }}
-                  aria-label="Logout"
-                  title="Logout"
+                  aria-label={t("Logout")}
+                  title={t("Logout")}
                 >
                   <LogOut className="h-5 w-5 mr-2" />
-                  <span>Logout</span>
+                  <span>{t("Logout")}</span>
                 </button>
               </div>
             </div>
@@ -230,10 +232,10 @@ export const Navigation = () => {
           onClose={closeLogoutConfirm}
           onConfirm={confirmLogout}
           isLoading={isLoggingOut}
-          title="Confirm logout"
-          description="Are you sure you want to logout?"
-          confirmText="Logout"
-          cancelText="Cancel"
+          title={t("Confirm logout")}
+          description={t("Are you sure you want to logout?")}
+          confirmText={t("Logout")}
+          cancelText={t("Cancel")}
           variant="destructive"
         />
     </nav>

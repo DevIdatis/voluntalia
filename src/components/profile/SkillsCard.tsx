@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUpdateProfile } from "@/hooks/user/useUpdateProfile";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { Skill } from "@/types/skill";
+import { t } from "@/i18n";
 
 export const SkillsCard = ({ skills }: { skills: Skill[] }) => {
   const { toast } = useToast();
@@ -19,11 +20,11 @@ export const SkillsCard = ({ skills }: { skills: Skill[] }) => {
     try {
       await updateProfile.mutateAsync({ skills: selected });
       setSelected(null);
-      toast({ title: "Skills updated" });
+      toast({ title: t("Skills updated") });
     } catch (error) {
       toast({
-        title: "Error",
-        description: getApiErrorMessage(error, "Failed to update your skills. Please try again."),
+        title: t("Error"),
+        description: getApiErrorMessage(error, t("Failed to update your skills. Please try again.")),
         variant: "destructive",
       });
     }
@@ -34,13 +35,13 @@ export const SkillsCard = ({ skills }: { skills: Skill[] }) => {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Skills & Interests</CardTitle>
-            <CardDescription>Your volunteer skills and areas of interest</CardDescription>
+            <CardTitle>{t("Skills & Interests")}</CardTitle>
+            <CardDescription>{t("Your volunteer skills and areas of interest")}</CardDescription>
           </div>
           {selected === null && (
             <Button variant="outline" size="sm" onClick={() => setSelected(skills.map((skill) => skill.id))}>
               <Edit className="h-4 w-4 mr-2" />
-              Edit Skills
+              {t("Edit Skills")}
             </Button>
           )}
         </div>
@@ -51,15 +52,15 @@ export const SkillsCard = ({ skills }: { skills: Skill[] }) => {
             <SkillPicker id="profile-skills" value={selected} onChange={setSelected} />
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setSelected(null)}>
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button onClick={handleSave} disabled={updateProfile.isPending}>
-                {updateProfile.isPending ? "Saving..." : "Save"}
+                {updateProfile.isPending ? t("Saving...") : t("Save")}
               </Button>
             </div>
           </div>
         ) : skills.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No skills assigned yet.</p>
+          <p className="text-sm text-muted-foreground">{t("No skills assigned yet.")}</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {skills.map((skill) => (

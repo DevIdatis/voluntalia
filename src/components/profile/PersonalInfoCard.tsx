@@ -9,6 +9,7 @@ import { useUpdateProfile } from "@/hooks/user/useUpdateProfile";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { formatPhoneNumber } from "@/lib/utils";
 import { User } from "@/types/user";
+import { t } from "@/i18n";
 
 const toForm = (user: User) => ({
   name: user.name,
@@ -28,11 +29,11 @@ export const PersonalInfoCard = ({ user }: { user: User }) => {
     try {
       await updateProfile.mutateAsync(form);
       setForm(null);
-      toast({ title: "Profile updated" });
+      toast({ title: t("Profile updated") });
     } catch (error) {
       toast({
-        title: "Error",
-        description: getApiErrorMessage(error, "Failed to update your profile. Please try again."),
+        title: t("Error"),
+        description: getApiErrorMessage(error, t("Failed to update your profile. Please try again.")),
         variant: "destructive",
       });
     }
@@ -50,13 +51,13 @@ export const PersonalInfoCard = ({ user }: { user: User }) => {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Personal Information</CardTitle>
-            <CardDescription>Update your personal details</CardDescription>
+            <CardTitle>{t("Personal Information")}</CardTitle>
+            <CardDescription>{t("Update your personal details")}</CardDescription>
           </div>
           {!isEditing && (
             <Button variant="outline" size="sm" onClick={() => setForm(toForm(user))}>
               <Edit className="h-4 w-4 mr-2" />
-              Edit
+              {t("Edit")}
             </Button>
           )}
         </div>
@@ -65,33 +66,33 @@ export const PersonalInfoCard = ({ user }: { user: User }) => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">{t("Name")}</Label>
               <Input {...field("name", user.name)} required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("Email")}</Label>
               <Input id="email" value={user.email} readOnly disabled={isEditing} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="phone">Phone</Label>
+              <Label htmlFor="phone">{t("Phone")}</Label>
               <Input {...field("phone", formatPhoneNumber(user.phone))} type="tel" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="country">Country</Label>
+              <Label htmlFor="country">{t("Country")}</Label>
               <Input {...field("country", user.country)} required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="city">City</Label>
+              <Label htmlFor="city">{t("City")}</Label>
               <Input {...field("city", user.city)} required />
             </div>
           </div>
           {isEditing && (
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setForm(null)}>
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button type="submit" disabled={updateProfile.isPending}>
-                {updateProfile.isPending ? "Saving..." : "Save"}
+                {updateProfile.isPending ? t("Saving...") : t("Save")}
               </Button>
             </div>
           )}

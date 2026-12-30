@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useUpdateWorklogStatus } from "@/hooks/workLog/useUpdateWorklogStatus";
 import { useToast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/apiError";
+import { t } from "@/i18n";
 
 interface ReviewHoursButtonsProps {
   entryId: string;
@@ -18,11 +19,11 @@ export const ReviewHoursButtons: React.FC<ReviewHoursButtonsProps> = ({ entryId,
   const handleReview = async (status: "approved" | "rejected") => {
     try {
       await updateStatus.mutateAsync({ id: entryId, status });
-      toast({ title: status === "approved" ? "Hours approved" : "Hours rejected" });
+      toast({ title: status === "approved" ? t("Hours approved") : t("Hours rejected") });
     } catch (error) {
       toast({
-        title: "Error",
-        description: getApiErrorMessage(error, "Could not update the entry."),
+        title: t("Error"),
+        description: getApiErrorMessage(error, t("Could not update the entry.")),
         variant: "destructive",
       });
     }
@@ -36,7 +37,7 @@ export const ReviewHoursButtons: React.FC<ReviewHoursButtonsProps> = ({ entryId,
         className="text-soft-green hover:text-soft-green"
         disabled={updateStatus.isPending}
         onClick={() => handleReview("approved")}
-        aria-label={`Approve ${label}`}
+        aria-label={t("Approve {name}", { name: label })}
       >
         <Check className="h-4 w-4" />
       </Button>
@@ -46,7 +47,7 @@ export const ReviewHoursButtons: React.FC<ReviewHoursButtonsProps> = ({ entryId,
         className="text-destructive hover:text-destructive"
         disabled={updateStatus.isPending}
         onClick={() => handleReview("rejected")}
-        aria-label={`Reject ${label}`}
+        aria-label={t("Reject {name}", { name: label })}
       >
         <X className="h-4 w-4" />
       </Button>

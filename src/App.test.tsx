@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { UserEvent } from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import client from "./api/axios";
 import App from "./App";
+import { applyLocaleSettings } from "./i18n";
 import { createFakeApi } from "./test/fakeApi";
 
 // jsdom no trae estas funciones, que usan el tema y los componentes de Radix.
@@ -49,6 +51,7 @@ const signInAt = async (path: string, email: string) => {
 };
 
 beforeEach(() => {
+  applyLocaleSettings({ language: "auto", dateFormat: "auto" });
   localStorage.clear();
   sessionStorage.clear();
   api = createFakeApi();
@@ -359,5 +362,59 @@ describe("activities", () => {
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.queryByText("Recogida de juguetes")).toBeNull());
     expect(api.sent("DELETE /activity/a1")).toHaveLength(1);
+  });
+});
+
+describe("preferences", () => {
+  const PATH = "/users/me/preferences";
+
+  it("changes the language and the date format of the whole application", async () => {
+    await signInAt("/settings", "lucia@example.com");
+    await user.click(await screen.findByRole("tab", { name: "Appearance" }));
+    await user.click(screen.getByRole("combobox", { name: "Language" }));
+    await user.click(await screen.findByRole("option", { name: "Español" }));
+    await user.click(screen.getByRole("combobox", { name: "Date Format" }));
+    await user.click(await screen.findByRole("option", { name: "DD/MM/YYYY" }));
+    await user.click(screen.getByRole("button", { name: "Save Preferences" }));
+
+    expect(await screen.findByRole("heading", { name: "Ajustes" })).toBeTruthy();
+    expect(await screen.findByText("Preferencias guardadas")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Guardar preferencias" })).toBeTruthy();
+    expect(document.documentElement.lang).toBe("es");
+    expect(api.sent(`PUT ${PATH}`)).toEqual([{ language: "es", date_format: "DD/MM/YYYY" }]);
+
+    await user.click(screen.getByRole("link", { name: "Horas" }));
+    expect(await screen.findByText("6 horas - Semana del 07/12/2026")).toBeTruthy();
+    expect(screen.getByText("Pendiente")).toBeTruthy();
+
+    await user.click(screen.getByRole("link", { name: "Inicio" }));
+    expect(await screen.findByText("Pendiente")).toBeTruthy();
+  });
+
+  it("applies the settings saved in the account, also at the next sign-in", async () => {
+    await signInAt("/hours", "lucia@example.com");
+    await screen.findByRole("heading", { name: "Volunteer Hours" });
+    cleanup();
+
+    const token = [...api.accessTokens.keys()].pop();
+    await client.put(PATH, { language: "es" }, { headers: { Authorization: `Bearer ${token}` } });
+    open("/hours");
+    expect(await screen.findByRole("heading", { name: "Horas de voluntariado" })).toBeTruthy();
+
+    await user.click(screen.getAllByRole("button", { name: "Salir" })[0]);
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Salir" }));
+    await user.click(await screen.findByRole("button", { name: "Iniciar sesión" }));
+    expect(await screen.findByText("El correo es obligatorio")).toBeTruthy();
+  });
+
+  it("only offers the notification setting that has an effect", async () => {
+    await signInAt("/settings", "lucia@example.com");
+    await user.click(await screen.findByRole("tab", { name: "Notifications" }));
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    const email = await screen.findByRole("switch", { name: "Email Notifications", checked: true });
+    await waitFor(() => expect(email.hasAttribute("disabled")).toBe(false));
+    await user.click(email);
+    await user.click(screen.getByRole("button", { name: "Save Preferences" }));
+    await waitFor(() => expect(api.sent(`PUT ${PATH}`)).toEqual([{ email_notifications: false }]));
   });
 });

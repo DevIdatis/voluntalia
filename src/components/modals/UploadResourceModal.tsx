@@ -14,6 +14,7 @@ import { ResourceCategory, ResourceType } from "@/types/resource";
 import { useUploadResource } from "@/hooks/resource/useUploadResource";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { formatFileSize } from "@/lib/utils";
+import { t, tCapitalized } from "@/i18n";
 
 // Límites de la API (src/middleware/uploads.js y documentValidators.js)
 const EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "png", "jpg", "jpeg", "webp", "txt"];
@@ -23,7 +24,6 @@ const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const emptyForm = { title: "", description: "", category: "", type: "", restricted: false };
 
 const getExtension = (fileName: string) => fileName.split(".").pop()?.toLowerCase() ?? "";
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
 
 interface UploadResourceModalProps {
   open: boolean;
@@ -56,11 +56,11 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
 
     const extension = getExtension(file.name);
     if (!EXTENSIONS.includes(extension)) {
-      showError("Unsupported File", `Allowed formats: ${EXTENSIONS.join(", ").toUpperCase()}.`);
+      showError(t("Unsupported File"), t("Allowed formats: {name}.", { name: EXTENSIONS.join(", ").toUpperCase() }));
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      showError("File Too Large", `The maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+      showError(t("File Too Large"), t("The maximum size is {name}.", { name: formatFileSize(MAX_FILE_SIZE) }));
       return;
     }
 
@@ -84,11 +84,11 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedFile) {
-      showError("File Required", "Please select a file to upload.");
+      showError(t("File Required"), t("Please select a file to upload."));
       return;
     }
     if (!formData.category || !formData.type) {
-      showError("Missing Details", "Please select a category and a resource type.");
+      showError(t("Missing Details"), t("Please select a category and a resource type."));
       return;
     }
 
@@ -107,13 +107,13 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
         onProgress: setUploadProgress,
       });
       toast({
-        title: "Resource Uploaded Successfully",
-        description: "Resource has been uploaded and is now available.",
+        title: t("Resource Uploaded Successfully"),
+        description: t("Resource has been uploaded and is now available."),
       });
       onOpenChange(false);
       resetForm();
     } catch (error) {
-      showError("Upload Failed", getApiErrorMessage(error, "Failed to upload resource. Please try again."));
+      showError(t("Upload Failed"), getApiErrorMessage(error, t("Failed to upload resource. Please try again.")));
     }
   };
 
@@ -131,11 +131,11 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Upload Resource</DialogTitle>
+          <DialogTitle>{t("Upload Resource")}</DialogTitle>
           <DialogDescription>
             {restrictedOnly
-              ? "Store a document that only coordinators and legal can see."
-              : "Share a document or training material with the volunteer community."}
+              ? t("Store a document that only coordinators and legal can see.")
+              : t("Share a document or training material with the volunteer community.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -143,7 +143,7 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
           {/* File Upload */}
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="file">File Upload *</Label>
+              <Label htmlFor="file">{t("File Upload *")}</Label>
               <button
                 type="button"
                 className="w-full border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary transition-smooth"
@@ -158,9 +158,11 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
                 ) : (
                   <span className="block space-y-2">
                     <Upload className="h-12 w-12 text-muted-foreground mx-auto" />
-                    <span className="block text-lg font-medium">Click to upload a file</span>
+                    <span className="block text-lg font-medium">{t("Click to upload a file")}</span>
                     <span className="block text-sm text-muted-foreground">
-                      Supports PDF, Word, Excel, PowerPoint, images and TXT, up to {formatFileSize(MAX_FILE_SIZE)}
+                      {t("Supports PDF, Word, Excel, PowerPoint, images and TXT, up to {size}", {
+                        size: formatFileSize(MAX_FILE_SIZE),
+                      })}
                     </span>
                   </span>
                 )}
@@ -178,7 +180,7 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
             {isUploading && (
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span>Uploading...</span>
+                  <span>{t("Uploading...")}</span>
                   <span>{uploadProgress}%</span>
                 </div>
                 <Progress value={uploadProgress} className="w-full" />
@@ -188,27 +190,27 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
 
           {/* Resource Details */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Resource Details</h3>
+            <h3 className="text-lg font-semibold">{t("Resource Details")}</h3>
 
             <div className="space-y-2">
-              <Label htmlFor="title">Title *</Label>
+              <Label htmlFor="title">{t("Title *")}</Label>
               <Input
                 id="title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="Enter resource title..."
+                placeholder={t("Enter resource title...")}
                 maxLength={200}
                 required
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">Description *</Label>
+              <Label htmlFor="description">{t("Description *")}</Label>
               <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Describe what this resource contains and how it helps volunteers..."
+                placeholder={t("Describe what this resource contains and how it helps volunteers...")}
                 rows={3}
                 maxLength={255}
                 required
@@ -217,15 +219,15 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="category">Category *</Label>
+                <Label htmlFor="category">{t("Category *")}</Label>
                 <Select value={formData.category} onValueChange={(category) => setFormData({ ...formData, category })}>
                   <SelectTrigger id="category">
-                    <SelectValue placeholder="Select category" />
+                    <SelectValue placeholder={t("Select category")} />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((category) => (
                       <SelectItem key={category.id} value={category.id}>
-                        {capitalize(category.name)}
+                        {tCapitalized(category.name)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -233,15 +235,15 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="type">Resource Type *</Label>
+                <Label htmlFor="type">{t("Resource Type *")}</Label>
                 <Select value={formData.type} onValueChange={(type) => setFormData({ ...formData, type })}>
                   <SelectTrigger id="type">
-                    <SelectValue placeholder="Select type" />
+                    <SelectValue placeholder={t("Select type")} />
                   </SelectTrigger>
                   <SelectContent>
                     {types.map((type) => (
                       <SelectItem key={type.id} value={type.id}>
-                        {capitalize(type.name)}
+                        {tCapitalized(type.name)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -260,29 +262,29 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
               aria-describedby="restricted-help"
             />
             <div>
-              <Label htmlFor="restricted">Restricted</Label>
+              <Label htmlFor="restricted">{t("Restricted")}</Label>
               <p id="restricted-help" className="text-sm text-muted-foreground">
-                Only coordinators and legal can see it. The category does not restrict a document.
+                {t("Only coordinators and legal can see it. The category does not restrict a document.")}
               </p>
             </div>
           </div>
 
           {/* Tags */}
           <div className="space-y-2">
-            <Label htmlFor="tags">Tags</Label>
+            <Label htmlFor="tags">{t("Tags")}</Label>
             <div className="flex space-x-2">
               <Input
                 id="tags"
                 value={newTag}
                 onChange={(e) => setNewTag(e.target.value)}
-                placeholder="Add tags..."
+                placeholder={t("Add tags...")}
                 onKeyDown={(e) => {
                   if (e.key !== "Enter") return;
                   e.preventDefault();
                   addTag();
                 }}
               />
-              <Button type="button" onClick={addTag} variant="outline" aria-label="Add tag">
+              <Button type="button" onClick={addTag} variant="outline" aria-label={t("Add tag")}>
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
@@ -293,7 +295,7 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
                     <span>{tag}</span>
                     <button
                       type="button"
-                      aria-label={`Remove ${tag}`}
+                      aria-label={t("Remove {name}", { name: tag })}
                       onClick={() => setTags(tags.filter((t) => t !== tag))}
                       className="ml-1 text-muted-foreground hover:text-foreground"
                     >
@@ -307,10 +309,10 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types, restricted
 
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={isUploading || !selectedFile} className="bg-gradient-primary">
-              {isUploading ? "Uploading..." : "Upload Resource"}
+              {isUploading ? t("Uploading...") : t("Upload Resource")}
             </Button>
           </DialogFooter>
         </form>

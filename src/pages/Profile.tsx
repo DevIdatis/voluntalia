@@ -24,6 +24,7 @@ import { LoadError } from '@/components/common/LoadError';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
 import { PersonalInfoCard } from '@/components/profile/PersonalInfoCard';
 import { SkillsCard } from '@/components/profile/SkillsCard';
+import { t, tNumber } from '@/i18n';
 
 const Profile = () => {
   const { data, isLoading, error } = useCurrentUser();
@@ -38,7 +39,7 @@ const Profile = () => {
       <div className="min-h-screen bg-background">
         <Navigation />
         <p className="text-center py-8 text-muted-foreground">
-          {error ? 'Error loading your profile' : 'Loading profile...'}
+          {error ? t("Error loading your profile") : t("Loading profile...")}
         </p>
       </div>
     );
@@ -63,9 +64,9 @@ const Profile = () => {
       <Navigation />
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">My Profile</h1>
+          <h1 className="text-3xl font-bold text-foreground">{t("My Profile")}</h1>
           <p className="text-muted-foreground mt-2">
-            Manage your volunteer information and track your impact
+            {t("Manage your volunteer information and track your impact")}
           </p>
         </div>
 
@@ -81,25 +82,24 @@ const Profile = () => {
                 </Avatar>
                 <CardTitle className="text-xl">{user.name}</CardTitle>
                 <CardDescription>
-                  Volunteer since{' '}
-                  {new Date(user.createdAt || Date.now()).getFullYear()}
+                  {t("Volunteer since {name}", { name: String(new Date(user.createdAt || Date.now()).getFullYear()) })}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="text-center grid grid-cols-2 gap-4">
                   <div className="p-3 bg-gradient-soft rounded-lg">
                     <div className="text-2xl font-bold text-primary">
-                      {loadedWorklog ? totalHours : '—'}
+                      {loadedWorklog ? tNumber(totalHours) : '—'}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      Total Hours
+                      {t("Total Hours")}
                     </div>
                   </div>
                   <div className="p-3 bg-gradient-soft rounded-lg">
                     <div className="text-2xl font-bold text-primary">
                       {eventsAttended}
                     </div>
-                    <div className="text-sm text-muted-foreground">Events</div>
+                    <div className="text-sm text-muted-foreground">{t("Events")}</div>
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -124,9 +124,9 @@ const Profile = () => {
           <div className="lg:col-span-2">
             <Tabs defaultValue="personal" className="space-y-6">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="personal">Personal Info</TabsTrigger>
-                <TabsTrigger value="activity">Activity</TabsTrigger>
-                <TabsTrigger value="skills">Skills</TabsTrigger>
+                <TabsTrigger value="personal">{t("Personal Info")}</TabsTrigger>
+                <TabsTrigger value="activity">{t("Activity")}</TabsTrigger>
+                <TabsTrigger value="skills">{t("Skills")}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="personal" className="space-y-6">
@@ -137,19 +137,19 @@ const Profile = () => {
               <TabsContent value="activity">
                 <Card className="shadow-card">
                   <CardHeader>
-                    <CardTitle>Recent Activity</CardTitle>
+                    <CardTitle>{t("Recent Activity")}</CardTitle>
                     <CardDescription>
-                      Your latest volunteer contributions
+                      {t("Your latest volunteer contributions")}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
                       {isWorklogLoading ? (
-                        <p className="text-sm text-muted-foreground">Loading activity...</p>
+                        <p className="text-sm text-muted-foreground">{t("Loading activity...")}</p>
                       ) : !loadedWorklog ? (
-                        <LoadError message="Could not load your hours." onRetry={refetchWorklog} />
+                        <LoadError message={t("Could not load your hours.")} onRetry={refetchWorklog} />
                       ) : recentActivities.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No hours logged yet.</p>
+                        <p className="text-sm text-muted-foreground">{t("No hours logged yet.")}</p>
                       ) : (
                         recentActivities.map((activity) => (
                           <div
@@ -167,7 +167,7 @@ const Profile = () => {
                                   </span>
                                   <span className="flex items-center space-x-1">
                                     <Clock className="h-3 w-3" />
-                                    <span>{activity.hours}h</span>
+                                    <span>{tNumber(activity.hours)}h</span>
                                   </span>
                                 </div>
                               </div>

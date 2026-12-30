@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { tNumber } from '@/i18n';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -128,7 +129,7 @@ export function formatFileSize(bytes: number | null | undefined): string {
   if (!bytes) return '0 Bytes';
   const sizes = ['Bytes', 'KB', 'MB', 'GB'];
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), sizes.length - 1);
-  return `${parseFloat((bytes / 1024 ** i).toFixed(2))} ${sizes[i]}`;
+  return `${tNumber(parseFloat((bytes / 1024 ** i).toFixed(2)))} ${sizes[i]}`;
 }
 
 /** Iniciales de un nombre, como mucho dos ("Ana María López" -> "AL"). */

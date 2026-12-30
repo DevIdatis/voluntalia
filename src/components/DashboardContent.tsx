@@ -14,6 +14,7 @@ import { isLegal, isVolunteer } from "@/config/permissions";
 import { formatDate } from "@/lib/formatDate";
 import { getUpcoming } from "@/lib/personalStats";
 import { ActivityTask } from "@/types/activity";
+import { t, tData, tNumber } from "@/i18n";
 
 const PREVIEW_ITEMS = 3;
 
@@ -28,16 +29,16 @@ const UpcomingActivities: React.FC<{
     <CardHeader>
       <CardTitle className="flex items-center space-x-2">
         <Clock className="h-5 w-5 text-soft-blue" />
-        <span>Upcoming Activities</span>
+        <span>{t("Upcoming Activities")}</span>
       </CardTitle>
       <CardDescription>{description}</CardDescription>
     </CardHeader>
     <CardContent className="space-y-4">
       {!activities ? (
         isError ? (
-          <LoadError message="Could not load the activities." onRetry={onRetry} />
+          <LoadError message={t("Could not load the activities.")} onRetry={onRetry} />
         ) : (
-          <p className="text-sm text-muted-foreground">Loading...</p>
+          <p className="text-sm text-muted-foreground">{t("Loading...")}</p>
         )
       ) : activities.length === 0 ? (
         <p className="text-sm text-muted-foreground">{emptyText}</p>
@@ -55,8 +56,9 @@ const UpcomingActivities: React.FC<{
                 <div className="flex items-center space-x-2">
                   <Users className="h-4 w-4" />
                   <span>
-                    {activity.totalVolunteers}{" "}
-                    {activity.totalVolunteers === 1 ? "volunteer" : "volunteers"} signed up
+                    {activity.totalVolunteers === 1
+                      ? t("1 volunteer signed up")
+                      : t("{count} volunteers signed up", { count: activity.totalVolunteers })}
                   </span>
                 </div>
               )}
@@ -80,7 +82,7 @@ const QuickLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, ch
 
 const QuickActions: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="pt-4 border-t border-border">
-    <h5 className="font-medium text-foreground mb-3">Quick Actions</h5>
+    <h5 className="font-medium text-foreground mb-3">{t("Quick Actions")}</h5>
     <div className="grid grid-cols-2 gap-3">{children}</div>
   </div>
 );
@@ -92,8 +94,8 @@ const CoordinatorContent = () => {
   return (
     <>
       <UpcomingActivities
-        description="The next activities of the organization"
-        emptyText="No upcoming activities scheduled."
+        description={t("The next activities of the organization")}
+        emptyText={t("No upcoming activities scheduled.")}
         activities={data && getUpcoming(data).slice(0, PREVIEW_ITEMS)}
         isError={isError}
         onRetry={refetch}
@@ -102,15 +104,15 @@ const CoordinatorContent = () => {
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <CheckCircle className="h-5 w-5 text-soft-green" />
-            <span>Hours to Review</span>
+            <span>{t("Hours to Review")}</span>
           </CardTitle>
-          <CardDescription>The oldest entries waiting for approval</CardDescription>
+          <CardDescription>{t("The oldest entries waiting for approval")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <PendingHoursList limit={PREVIEW_ITEMS} />
           <QuickActions>
-            <QuickLink to="/hours?view=pending">Review All</QuickLink>
-            <QuickLink to="/activities">View Activities</QuickLink>
+            <QuickLink to="/hours?view=pending">{t("Review All")}</QuickLink>
+            <QuickLink to="/activities">{t("View Activities")}</QuickLink>
           </QuickActions>
         </CardContent>
       </Card>
@@ -130,8 +132,8 @@ const VolunteerContent = () => {
   return (
     <>
       <UpcomingActivities
-        description="Activities you are assigned to"
-        emptyText="You have no upcoming activities assigned."
+        description={t("Activities you are assigned to")}
+        emptyText={t("You have no upcoming activities assigned.")}
         activities={profile.data && getUpcoming(profile.data.user.volunteerActivities ?? [])}
         isError={profile.isError}
         onRetry={profile.refetch}
@@ -140,19 +142,19 @@ const VolunteerContent = () => {
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <CheckCircle className="h-5 w-5 text-soft-green" />
-            <span>Recent Activity</span>
+            <span>{t("Recent Activity")}</span>
           </CardTitle>
-          <CardDescription>Your latest logged volunteer hours</CardDescription>
+          <CardDescription>{t("Your latest logged volunteer hours")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!worklog ? (
             isError ? (
-              <LoadError message="Could not load your hours." onRetry={refetch} />
+              <LoadError message={t("Could not load your hours.")} onRetry={refetch} />
             ) : (
-              <p className="text-sm text-muted-foreground">Loading...</p>
+              <p className="text-sm text-muted-foreground">{t("Loading...")}</p>
             )
           ) : recentWorklog.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No hours logged yet.</p>
+            <p className="text-sm text-muted-foreground">{t("No hours logged yet.")}</p>
           ) : (
             recentWorklog.map((entry) => (
               <div key={entry.id} className="p-4 bg-gradient-soft rounded-lg border border-border">
@@ -168,22 +170,22 @@ const VolunteerContent = () => {
                               : "secondary"
                         }
                       >
-                        {entry.status || "pending"}
+                        {tData(entry.status || "pending")}
                       </Badge>
                       <span className="font-medium text-foreground">
                         {entry.activity?.title || entry.notes}
                       </span>
                     </div>
-                    <p className="text-sm text-muted-foreground">Week of {formatDate(entry.weekStart)}</p>
+                    <p className="text-sm text-muted-foreground">{t("Week of {date}", { date: formatDate(entry.weekStart) })}</p>
                   </div>
-                  <p className="text-lg font-bold text-foreground">{entry.hours ?? 0}h</p>
+                  <p className="text-lg font-bold text-foreground">{tNumber(entry.hours ?? 0)}h</p>
                 </div>
               </div>
             ))
           )}
           <QuickActions>
-            <QuickLink to="/hours">My Hours</QuickLink>
-            <QuickLink to="/profile">My Profile</QuickLink>
+            <QuickLink to="/hours">{t("My Hours")}</QuickLink>
+            <QuickLink to="/profile">{t("My Profile")}</QuickLink>
           </QuickActions>
         </CardContent>
       </Card>
@@ -201,19 +203,19 @@ const LegalContent = () => {
       <CardHeader>
         <CardTitle className="flex items-center space-x-2">
           <Lock className="h-5 w-5 text-amber-600" />
-          <span>Latest Restricted Documents</span>
+          <span>{t("Latest Restricted Documents")}</span>
         </CardTitle>
-        <CardDescription>Only coordinators and legal can see them</CardDescription>
+        <CardDescription>{t("Only coordinators and legal can see them")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {!recent ? (
           isError ? (
-            <LoadError message="Could not load the documents." onRetry={refetch} />
+            <LoadError message={t("Could not load the documents.")} onRetry={refetch} />
           ) : (
-            <p className="text-sm text-muted-foreground">Loading...</p>
+            <p className="text-sm text-muted-foreground">{t("Loading...")}</p>
           )
         ) : recent.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No restricted documents yet.</p>
+          <p className="text-sm text-muted-foreground">{t("No restricted documents yet.")}</p>
         ) : (
           recent.map((resource) => (
             <div key={resource.id} className="p-4 bg-gradient-soft rounded-lg border border-border">
@@ -225,8 +227,8 @@ const LegalContent = () => {
           ))
         )}
         <QuickActions>
-          <QuickLink to="/resources">View Documents</QuickLink>
-          <QuickLink to="/notifications">Notifications</QuickLink>
+          <QuickLink to="/resources">{t("View Documents")}</QuickLink>
+          <QuickLink to="/notifications">{t("Notifications")}</QuickLink>
         </QuickActions>
       </CardContent>
     </Card>

@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Search, Filter } from "lucide-react";
+import { t } from "@/i18n";
 
 export interface FilterOption {
   value: string;
@@ -24,11 +25,11 @@ interface SearchFilterBarProps {
 export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
   searchTerm,
   onSearchChange,
-  searchPlaceholder = "Search...",
+  searchPlaceholder = t("Search..."),
   filterValue,
   onFilterChange,
   filterOptions = [],
-  filterPlaceholder = "Filter",
+  filterPlaceholder = t("Filter"),
   actions,
   className = ""
 }) => {

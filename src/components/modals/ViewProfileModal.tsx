@@ -10,6 +10,7 @@ import { LoadError } from "@/components/common/LoadError";
 import { ReviewHoursButtons } from "@/components/hours/ReviewHoursButtons";
 import { formatDate as formatShortDate, todayISO } from "@/lib/formatDate";
 import { getInitials } from "@/lib/utils";
+import { t, tData, tHours, tNumber } from "@/i18n";
 
 const formatDate = (date: string) => formatShortDate(date, { format: "long" });
 
@@ -53,7 +54,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             <User className="h-5 w-5" />
-            <span>Volunteer Profile</span>
+            <span>{t("Volunteer Profile")}</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -80,7 +81,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
               )}
               <div className="flex items-center space-x-2 mt-2">
                 <Badge className={getRoleColor(volunteer.role)}>
-                  {volunteer.role || 'Volunteer'}
+                  {tData(volunteer.role || 'Volunteer')}
                 </Badge>
               </div>
             </div>
@@ -93,18 +94,18 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Calendar className="h-5 w-5 text-primary" />
-                <span>Basic Information</span>
+                <span>{t("Basic Information")}</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Member Since</p>
+                  <p className="text-sm font-medium text-muted-foreground">{t("Member Since")}</p>
                   <p className="text-foreground">{formatDate(volunteer.createdAt)}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Role</p>
-                  <p className="text-foreground capitalize">{volunteer.role || 'Volunteer'}</p>
+                  <p className="text-sm font-medium text-muted-foreground">{t("Role")}</p>
+                  <p className="text-foreground capitalize">{tData(volunteer.role || 'Volunteer')}</p>
                 </div>
               </div>
             </CardContent>
@@ -116,10 +117,12 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
               <CardTitle className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <Activity className="h-5 w-5 text-soft-green" />
-                  <span>Assigned Activities</span>
+                  <span>{t("Assigned Activities")}</span>
                 </div>
                 <Badge variant="outline">
-                  {volunteer.volunteerActivities?.length || 0} Activities
+                  {volunteer.volunteerActivities?.length === 1
+                    ? t("1 activity")
+                    : t("{count} activities", { count: volunteer.volunteerActivities?.length ?? 0 })}
                 </Badge>
               </CardTitle>
             </CardHeader>
@@ -148,7 +151,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
               ) : (
                 <div className="text-center py-8">
                   <Activity className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-                  <p className="text-muted-foreground">No activities assigned yet</p>
+                  <p className="text-muted-foreground">{t("No activities assigned yet")}</p>
                 </div>
               )}
             </CardContent>
@@ -159,15 +162,15 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Clock className="h-5 w-5 text-warm-accent" />
-                <span>Volunteer Hours</span>
+                <span>{t("Volunteer Hours")}</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
               {!loadedWorklog ? (
                 isError ? (
-                  <LoadError message="Could not load the hours." onRetry={refetch} />
+                  <LoadError message={t("Could not load the hours.")} onRetry={refetch} />
                 ) : (
-                  <p className="text-sm text-muted-foreground">Loading...</p>
+                  <p className="text-sm text-muted-foreground">{t("Loading...")}</p>
                 )
               ) : worklog.length > 0 ? (
                 <div className="space-y-3">
@@ -179,10 +182,13 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                       <div className="flex-1">
                         <div className="flex items-center space-x-2">
                           <span className="font-medium text-foreground">
-                            {entry.hours} {entry.hours === 1 ? 'hour' : 'hours'} - Week of {formatDate(entry.weekStart)}
+                            {t("{hours} - Week of {date}", {
+                              hours: tHours(entry.hours),
+                              date: formatDate(entry.weekStart),
+                            })}
                           </span>
                           <Badge variant={statusVariant(entry.status)}>
-                            {entry.status || 'pending'}
+                            {tData(entry.status || 'pending')}
                           </Badge>
                         </div>
                         {entry.notes && (
@@ -192,7 +198,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                       {entry.status === 'pending' && (
                         <ReviewHoursButtons
                           entryId={entry.id}
-                          label={`${entry.hours} hours of ${volunteer.name}`}
+                          label={t("{hours} of {name}", { hours: tHours(entry.hours), name: volunteer.name })}
                         />
                       )}
                     </div>
@@ -201,7 +207,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
               ) : (
                 <div className="text-center py-8">
                   <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-                  <p className="text-muted-foreground">No hours logged yet</p>
+                  <p className="text-muted-foreground">{t("No hours logged yet")}</p>
                 </div>
               )}
             </CardContent>
@@ -214,8 +220,8 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                 <div className="flex items-center space-x-3">
                   <Clock className="h-8 w-8 text-warm-accent" />
                   <div>
-                    <p className="text-2xl font-bold text-foreground">{loadedWorklog ? totalHours : '—'}</p>
-                    <p className="text-sm text-muted-foreground">Total Hours</p>
+                    <p className="text-2xl font-bold text-foreground">{loadedWorklog ? tNumber(totalHours) : '—'}</p>
+                    <p className="text-sm text-muted-foreground">{t("Total Hours")}</p>
                   </div>
                 </div>
               </CardContent>
@@ -227,7 +233,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                   <Award className="h-8 w-8 text-primary" />
                   <div>
                     <p className="text-2xl font-bold text-foreground">{volunteer.volunteerActivities?.length || 0}</p>
-                    <p className="text-sm text-muted-foreground">Events Joined</p>
+                    <p className="text-sm text-muted-foreground">{t("Events Joined")}</p>
                   </div>
                 </div>
               </CardContent>
@@ -239,7 +245,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                   <Activity className="h-8 w-8 text-soft-green" />
                   <div>
                     <p className="text-2xl font-bold text-foreground">{upcomingActivities}</p>
-                    <p className="text-sm text-muted-foreground">Upcoming Activities</p>
+                    <p className="text-sm text-muted-foreground">{t("Upcoming Activities")}</p>
                   </div>
                 </div>
               </CardContent>

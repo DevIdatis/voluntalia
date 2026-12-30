@@ -27,6 +27,7 @@ import { useUpdateUser } from '@/hooks/user/useUpdateUser';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { generatePassword } from '@/lib/password';
 import { User } from '@/types/user';
+import { msg, t, tText } from '@/i18n';
 
 interface AddVolunteerModalProps {
   open: boolean;
@@ -42,9 +43,9 @@ interface Credentials {
 }
 
 const ROLE_OPTIONS = [
-  { value: ROLES.VOLUNTEER as string, label: 'Volunteer' },
-  { value: ROLES.COORDINATOR as string, label: 'Coordinator' },
-  { value: ROLES.LEGAL as string, label: 'Legal' },
+  { value: ROLES.VOLUNTEER as string, label: msg("Volunteer") },
+  { value: ROLES.COORDINATOR as string, label: msg("Coordinator") },
+  { value: ROLES.LEGAL as string, label: msg("Legal") },
 ];
 
 const emptyForm = {
@@ -126,8 +127,8 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
           data: { ...data, ...(changesEmail && { email }), ...(changesRole && { role }) },
         });
         toast({
-          title: 'Volunteer Updated Successfully',
-          description: `${name} has been updated.`,
+          title: t("Volunteer Updated Successfully"),
+          description: t("{name} has been updated.", { name: name }),
         });
         onOpenChange(false);
       } else {
@@ -137,10 +138,12 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
       }
     } catch (error) {
       toast({
-        title: 'Error',
+        title: t("Error"),
         description: getApiErrorMessage(
           error,
-          `Failed to ${isEdit ? 'update' : 'add'} volunteer. Please try again.`
+          isEdit
+            ? t("Failed to update volunteer. Please try again.")
+            : t("Failed to add volunteer. Please try again.")
         ),
         variant: 'destructive',
       });
@@ -150,11 +153,11 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
   const copyPassword = async () => {
     try {
       await navigator.clipboard.writeText(credentials.password);
-      toast({ title: 'Password copied' });
+      toast({ title: t("Password copied") });
     } catch {
       toast({
-        title: 'Could not copy the password',
-        description: 'Select it and copy it manually.',
+        title: t("Could not copy the password"),
+        description: t("Select it and copy it manually."),
         variant: 'destructive',
       });
     }
@@ -169,20 +172,21 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
           onInteractOutside={(e) => e.preventDefault()}
         >
           <DialogHeader>
-            <DialogTitle>Volunteer Added</DialogTitle>
+            <DialogTitle>{t("Volunteer Added")}</DialogTitle>
             <DialogDescription>
-              {credentials.name} can sign in with this initial password. Copy it
-              now: it will not be shown again. They will choose their own when
-              they first sign in.
+              {t(
+                "{name} can sign in with this initial password. Copy it now: it will not be shown again. They will choose their own when they first sign in.",
+                { name: credentials.name }
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="created-email">Email Address</Label>
+              <Label htmlFor="created-email">{t("Email Address")}</Label>
               <Input id="created-email" value={credentials.email} readOnly />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="created-password">Initial Password</Label>
+              <Label htmlFor="created-password">{t("Initial Password")}</Label>
               <div className="flex gap-2">
                 <Input
                   id="created-password"
@@ -194,7 +198,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                   type="button"
                   variant="outline"
                   onClick={copyPassword}
-                  aria-label="Copy password"
+                  aria-label={t("Copy password")}
                 >
                   <Copy className="h-4 w-4" />
                 </Button>
@@ -202,7 +206,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
             </div>
           </div>
           <DialogFooter>
-            <Button onClick={() => onOpenChange(false)}>Done</Button>
+            <Button onClick={() => onOpenChange(false)}>{t("Done")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -210,30 +214,30 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
   }
 
   const isSaving = createUser.isPending || updateUser.isPending;
-  const submitText = isEdit ? 'Update Volunteer' : 'Add Volunteer';
-  const savingText = isEdit ? 'Updating...' : 'Adding...';
+  const submitText = isEdit ? t("Update Volunteer") : t("Add Volunteer");
+  const savingText = isEdit ? t("Updating...") : t("Adding...");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEdit ? 'Edit Volunteer' : 'Add New Volunteer'}
+            {isEdit ? t("Edit Volunteer") : t("Add New Volunteer")}
           </DialogTitle>
           <DialogDescription>
             {isEdit
-              ? 'Update the volunteer information below.'
-              : 'Add a new volunteer to the VoluntALIA community. Fill out their information below.'}
+              ? t("Update the volunteer information below.")
+              : t("Add a new volunteer to the VoluntALIA community. Fill out their information below.")}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Personal Information */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Personal Information</h3>
+            <h3 className="text-lg font-semibold">{t("Personal Information")}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="firstName">First Name *</Label>
+                <Label htmlFor="firstName">{t("First Name *")}</Label>
                 <Input
                   id="firstName"
                   value={formData.firstName}
@@ -242,7 +246,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="lastName">Last Name {!isEdit && '*'}</Label>
+                <Label htmlFor="lastName">{isEdit ? t("Last Name") : t("Last Name *")}</Label>
                 <Input
                   id="lastName"
                   value={formData.lastName}
@@ -251,7 +255,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email Address *</Label>
+                <Label htmlFor="email">{t("Email Address *")}</Label>
                 <Input
                   id="email"
                   type="email"
@@ -262,7 +266,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number *</Label>
+                <Label htmlFor="phone">{t("Phone Number *")}</Label>
                 <Input
                   id="phone"
                   type="tel"
@@ -272,7 +276,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="country">Country *</Label>
+                <Label htmlFor="country">{t("Country *")}</Label>
                 <Input
                   id="country"
                   value={formData.country}
@@ -281,7 +285,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="city">City *</Label>
+                <Label htmlFor="city">{t("City *")}</Label>
                 <Input
                   id="city"
                   value={formData.city}
@@ -290,7 +294,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="role">Role</Label>
+                <Label htmlFor="role">{t("Role")}</Label>
                 <Select value={role} onValueChange={setRole} disabled={isOwnAccount}>
                   <SelectTrigger id="role">
                     <SelectValue />
@@ -298,7 +302,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                   <SelectContent>
                     {roleOptions.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
-                        {option.label}
+                        {tText(option.label)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -307,24 +311,26 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
             </div>
             {isOwnAccount && (
               <p className="text-sm text-muted-foreground">
-                Another coordinator has to change the email or role of your account.
+                {t("Another coordinator has to change the email or role of your account.")}
               </p>
             )}
             {(changesEmail || changesRole) && (
               <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
                 {changesRole && role === ROLES.COORDINATOR &&
-                  'Coordinators can manage every volunteer, activity and resource. '}
+                  t("Coordinators can manage every volunteer, activity and resource.")}
                 {changesRole && role === ROLES.LEGAL &&
-                  'Legal users can see every restricted document. '}
+                  t("Legal users can see every restricted document.")}{' '}
                 {isEdit &&
-                  `${volunteer?.name} will have to sign in again${changesEmail ? ' with the new email' : ''}.`}
+                  (changesEmail
+                    ? t("{name} will have to sign in again with the new email.", { name: volunteer?.name })
+                    : t("{name} will have to sign in again.", { name: volunteer?.name }))}
               </p>
             )}
           </div>
 
           {/* Skills */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Skills & Interests</h3>
+            <h3 className="text-lg font-semibold">{t("Skills & Interests")}</h3>
             <SkillPicker id="skillSearch" value={skills} onChange={setSkills} />
           </div>
 
@@ -334,7 +340,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               type="submit"

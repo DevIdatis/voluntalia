@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Loader2 } from "lucide-react";
+import { t } from "@/i18n";
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -29,8 +30,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   isLoading = false,
   title,
   description,
-  confirmText = "Confirm",
-  cancelText = "Cancel",
+  confirmText = t("Confirm"),
+  cancelText = t("Cancel"),
   variant = "default"
 }) => {
   return (

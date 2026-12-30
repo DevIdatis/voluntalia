@@ -20,6 +20,7 @@ import { ActivityManagementModal } from '@/components/volunteers/ActivityManagem
 import { AdvancedFilters } from '@/components/volunteers/AdvancedFilters';
 import { ConfirmDeactivateDialog } from '@/components/common/ConfirmDeactivateDialog';
 import { useVolunteersPage } from '@/hooks/pages/useVolunteersPage';
+import { t } from '@/i18n';
 
 const Volunteers: React.FC = () => {
   const {
@@ -85,22 +86,22 @@ const Volunteers: React.FC = () => {
 
   if (error) {
     return (
-      <PageLayout title="Volunteers">
-        <p className="text-destructive">Error loading volunteers</p>
+      <PageLayout title={t("Volunteers")}>
+        <p className="text-destructive">{t("Error loading volunteers")}</p>
       </PageLayout>
     );
   }
 
   const filterOptions = [
-    { value: 'all', label: 'All Status' },
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
+    { value: 'all', label: t("All Status") },
+    { value: 'active', label: t("Active") },
+    { value: 'inactive', label: t("Inactive") },
   ];
 
   return (
     <PageLayout
-      title="Volunteers"
-      description="Manage and connect with our volunteer community"
+      title={t("Volunteers")}
+      description={t("Manage and connect with our volunteer community")}
     >
       {/* Stats Grid */}
       <StatsGrid stats={stats} className="mb-8" />
@@ -109,11 +110,11 @@ const Volunteers: React.FC = () => {
       <SearchFilterBar
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
-        searchPlaceholder="Search volunteers by name, email, or skills..."
+        searchPlaceholder={t("Search volunteers by name, email, or skills...")}
         filterValue={filters.main}
         onFilterChange={setMainFilter}
         filterOptions={filterOptions}
-        filterPlaceholder="Status"
+        filterPlaceholder={t("Status")}
         className="mb-6"
         actions={
           <div className="flex flex-wrap gap-2">
@@ -122,14 +123,14 @@ const Volunteers: React.FC = () => {
               onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
             >
               <Filter className="h-4 w-4 mr-2" />
-              Advanced Filters
+              {t("Advanced Filters")}
             </Button>
             <Button
               onClick={() => addVolunteerModal.openModal()}
               className="bg-gradient-primary hover:shadow-hover transition-smooth"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add Volunteer
+              {t("Add Volunteer")}
             </Button>
           </div>
         }
@@ -151,12 +152,15 @@ const Volunteers: React.FC = () => {
       {/* Filter Summary */}
       <div className="flex items-center justify-between text-sm text-muted-foreground mb-6">
         <span>
-          Showing {totalItems === 0 ? 0 : startIndex + 1}-
-          {startIndex + volunteers.length} of {totalItems} users
+          {t("Showing {from}-{to} of {total} users", {
+            from: totalItems === 0 ? 0 : startIndex + 1,
+            to: startIndex + volunteers.length,
+            total: totalItems,
+          })}
         </span>
         {hasActiveFilters() && (
           <Button variant="ghost" size="sm" onClick={clearAllFilters}>
-            Clear Filters
+            {t("Clear Filters")}
           </Button>
         )}
       </div>
@@ -246,9 +250,9 @@ const Volunteers: React.FC = () => {
         <Card className="shadow-card">
           <CardContent className="p-8 text-center">
             <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-lg font-medium mb-2">No volunteers found</p>
+            <p className="text-lg font-medium mb-2">{t("No volunteers found")}</p>
             <p className="text-muted-foreground">
-              Try adjusting your search or filter criteria
+              {t("Try adjusting your search or filter criteria")}
             </p>
           </CardContent>
         </Card>

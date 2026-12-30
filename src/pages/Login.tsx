@@ -23,10 +23,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Logo } from "@/components/Logo";
 import { getApiErrorMessage } from "@/lib/apiError";
 import ForgotPasswordModal from "@/components/modals/ForgotPasswordModal";
+import { msg, t } from "@/i18n";
 
 const loginSchema = z.object({
-  email: z.string().trim().min(1, "Email is required").email("Must be a valid email"),
-  password: z.string().min(1, "Password is required"),
+  email: z.string().trim().min(1, msg("Email is required")).email(msg("Must be a valid email")),
+  password: z.string().min(1, msg("Password is required")),
 });
 
 // No usamos z.infer<typeof loginSchema>: con "strictNullChecks": false en
@@ -60,9 +61,9 @@ const Login = () => {
     } catch (err) {
       toast({
         variant: "destructive",
-        title: "Login failed",
+        title: t("Login failed"),
         duration: 3000,
-        description: getApiErrorMessage(err, "Could not sign in. Please try again."),
+        description: getApiErrorMessage(err, t("Could not sign in. Please try again.")),
       });
     } finally {
       setIsLoading(false);
@@ -79,7 +80,7 @@ const Login = () => {
             <Logo />
           </div>
           <CardDescription>
-            Sign in to access your volunteer dashboard
+            {t("Sign in to access your volunteer dashboard")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -90,7 +91,7 @@ const Login = () => {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>{t("Email")}</FormLabel>
                     <FormControl>
                       <Input
                         type="email"
@@ -109,12 +110,12 @@ const Login = () => {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>{t("Password")}</FormLabel>
                     <div className="relative">
                       <FormControl>
                         <Input
                           type={showPassword ? "text" : "password"}
-                          placeholder="Enter your password"
+                          placeholder={t("Enter your password")}
                           className="pr-10 transition-smooth focus:shadow-soft"
                           {...field}
                         />
@@ -125,7 +126,7 @@ const Login = () => {
                         size="sm"
                         className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-label={showPassword ? t("Hide password") : t("Show password")}
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -146,14 +147,14 @@ const Login = () => {
                     checked={rememberMe}
                     onCheckedChange={(checked) => setRememberMe(checked === true)}
                   />
-                  <Label htmlFor="remember" className="text-sm font-normal">Remember me</Label>
+                  <Label htmlFor="remember" className="text-sm font-normal">{t("Remember me")}</Label>
                 </div>
                 <button
                   type="button"
                   onClick={() => setForgotPasswordOpen(true)}
                   className="text-sm text-primary hover:underline"
                 >
-                  Forgot password?
+                  {t("Forgot password?")}
                 </button>
               </div>
 
@@ -162,7 +163,7 @@ const Login = () => {
                 className="w-full bg-gradient-primary hover:shadow-hover transition-smooth"
                 disabled={isLoading}
               >
-                {isLoading ? "Signing in..." : "Sign In"}
+                {isLoading ? t("Signing in...") : t("Sign In")}
               </Button>
             </form>
           </Form>

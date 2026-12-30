@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSkills } from "@/hooks/skill/useSkills";
+import { t } from "@/i18n";
 
 const MAX_RESULTS = 5;
 
@@ -28,20 +29,20 @@ export const SkillPicker: React.FC<SkillPickerProps> = ({ id, value, onChange })
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>Search Skills</Label>
+      <Label htmlFor={id}>{t("Search Skills")}</Label>
       <div className="relative">
         <Input
           id={id}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Type to search skills..."
+          placeholder={t("Type to search skills...")}
           autoComplete="off"
         />
         {search.trim() && (
           <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-60 overflow-y-auto">
             {matches.length === 0 ? (
               <p className="px-3 py-2 text-sm text-muted-foreground">
-                {isError ? "Could not load skills" : "No skills found"}
+                {isError ? t("Could not load skills") : t("No skills found")}
               </p>
             ) : (
               matches.map((skill) => (
@@ -70,7 +71,7 @@ export const SkillPicker: React.FC<SkillPickerProps> = ({ id, value, onChange })
                 {skill.name}
                 <button
                   type="button"
-                  aria-label={`Remove ${skill.name}`}
+                  aria-label={t("Remove {name}", { name: skill.name })}
                   onClick={() => onChange(value.filter((skillId) => skillId !== skill.id))}
                   className="ml-1 hover:bg-destructive/20 rounded-full"
                 >

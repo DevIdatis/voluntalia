@@ -5,6 +5,7 @@ import { BookOpen, Download, Eye, File, FileText, Lock, LockOpen, Trash2, Video 
 import { formatDate } from "@/lib/formatDate";
 import { formatFileSize } from "@/lib/utils";
 import { Resource } from "@/types/resource";
+import { t, tData } from "@/i18n";
 
 const TYPE_ICONS = { document: FileText, video: Video, course: BookOpen, template: File };
 
@@ -60,12 +61,12 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
                 {resource.restricted && (
                   <Badge variant="destructive">
                     <Lock className="h-3 w-3 mr-1" />
-                    Restricted
+                    {t("Restricted")}
                   </Badge>
                 )}
                 {categoryName && (
                   <Badge variant="outline" className={categoryColor}>
-                    {categoryName}
+                    {tData(categoryName)}
                   </Badge>
                 )}
               </div>
@@ -77,12 +78,12 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
       <CardContent>
         <div className="space-y-4">
           <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>Format: {resource.format || "-"}</span>
-            <span>Size: {formatFileSize(resource.size)}</span>
+            <span>{t("Format: {name}", { name: resource.format || "-" })}</span>
+            <span>{t("Size: {name}", { name: formatFileSize(resource.size) })}</span>
           </div>
           <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>Downloads: {resource.downloads}</span>
-            <span>Added: {formatDate(resource.createdAt)}</span>
+            <span>{t("Downloads: {name}", { name: resource.downloads })}</span>
+            <span>{t("Added: {name}", { name: formatDate(resource.createdAt) })}</span>
           </div>
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-1">
@@ -97,20 +98,22 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
             {canPreview && (
               <Button variant="outline" size="sm" className="flex-1" onClick={onPreview}>
                 <Eye className="h-4 w-4 mr-2" />
-                Preview
+                {t("Preview")}
               </Button>
             )}
             <Button size="sm" className="flex-1" onClick={onDownload} disabled={isDownloading}>
               <Download className="h-4 w-4 mr-2" />
-              {isDownloading ? "Downloading..." : "Download"}
+              {isDownloading ? t("Downloading...") : t("Download")}
             </Button>
             {canRestrict && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={onToggleRestricted}
-                aria-label={`${resource.restricted ? "Remove restriction from" : "Restrict"} ${resource.filename}`}
-                title={resource.restricted ? "Remove restriction" : "Restrict"}
+                aria-label={t(resource.restricted ? "Remove restriction from {name}" : "Restrict {name}", {
+                  name: resource.filename,
+                })}
+                title={resource.restricted ? t("Remove restriction") : t("Restrict")}
               >
                 {resource.restricted ? <LockOpen className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
               </Button>
@@ -121,7 +124,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
                 size="sm"
                 className="text-destructive hover:text-destructive"
                 onClick={onDelete}
-                aria-label={`Delete ${resource.filename}`}
+                aria-label={t("Delete {name}", { name: resource.filename })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

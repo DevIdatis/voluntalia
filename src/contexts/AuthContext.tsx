@@ -15,6 +15,7 @@ import {
   setTokens,
 } from '@/lib/session';
 import { toast } from '@/hooks/use-toast';
+import { t } from '@/i18n';
 
 interface AuthContextType {
   user: User | null;
@@ -40,8 +41,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
         queryClient.clear();
         toast({
-          title: 'Session expired',
-          description: 'Please sign in again.',
+          title: t("Session expired"),
+          description: t("Please sign in again."),
           variant: 'destructive',
         });
       }),

@@ -1,5 +1,6 @@
 import { Component, ReactNode } from "react";
 import { LoadError } from "@/components/common/LoadError";
+import { t } from "@/i18n";
 
 /**
  * Evita la pantalla en blanco si una página falla. El caso habitual es una pestaña
@@ -17,7 +18,7 @@ export class PageErrorBoundary extends Component<{ children: ReactNode }, { fail
     return (
       <main className="min-h-screen flex items-center justify-center bg-background px-4">
         <LoadError
-          message="This page could not be loaded."
+          message={t("This page could not be loaded.")}
           onRetry={() => window.location.reload()}
         />
       </main>

@@ -8,6 +8,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { t } from '@/i18n';
 
 interface ConfirmDeactivateDialogProps {
   open: boolean;
@@ -21,24 +22,24 @@ interface ConfirmDeactivateDialogProps {
 export const ConfirmDeactivateDialog: React.FC<
   ConfirmDeactivateDialogProps
 > = ({ open, volunteerName, isActive, onConfirm, onCancel, isLoading }) => {
-  const action = isActive ? 'deactivate' : 'activate';
-  const actionCapitalized = isActive ? 'Deactivate' : 'Activate';
 
   return (
     <AlertDialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{actionCapitalized} Volunteer</AlertDialogTitle>
+          <AlertDialogTitle>{isActive ? t("Deactivate Volunteer") : t("Activate Volunteer")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to {action} <strong>{volunteerName}</strong>?{' '}
             {isActive
-              ? 'They will lose access immediately, but their data will be preserved.'
-              : 'They will be marked as active and can participate in activities again.'}
+              ? t("Are you sure you want to deactivate {name}?", { name: volunteerName })
+              : t("Are you sure you want to activate {name}?", { name: volunteerName })}{' '}
+            {isActive
+              ? t("They will lose access immediately, but their data will be preserved.")
+              : t("They will be marked as active and can participate in activities again.")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={onCancel} disabled={isLoading}>
-            Cancel
+            {t("Cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
@@ -49,9 +50,9 @@ export const ConfirmDeactivateDialog: React.FC<
                 : 'bg-soft-green hover:bg-soft-green/90 text-white'
             }
           >
-            {isLoading
-              ? `${actionCapitalized.slice(0, -1)}ing...`
-              : actionCapitalized}
+            {isActive
+              ? isLoading ? t("Deactivating...") : t("Deactivate")
+              : isLoading ? t("Activating...") : t("Activate")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

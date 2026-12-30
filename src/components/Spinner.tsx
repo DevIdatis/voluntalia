@@ -1,5 +1,6 @@
 // components/Spinner.tsx
 import React from 'react';
+import { t } from '@/i18n';
 
 interface SpinnerProps {
   size?: 'sm' | 'md' | 'lg';
@@ -21,7 +22,7 @@ export const Spinner: React.FC<SpinnerProps> = ({
       <div
         className={`animate-spin rounded-full border-4 border-current border-t-transparent ${color} ${sizeMap[size]}`}
         role="status"
-        aria-label="Cargando"
+        aria-label={t("Loading")}
       />
     </div>
   );

@@ -12,6 +12,7 @@ import { getApiErrorMessage } from '@/lib/apiError';
 import { todayISO } from '@/lib/formatDate';
 import { ActivityTask } from '@/types/activity';
 import { Calendar, CheckCircle, FileText } from 'lucide-react';
+import { t } from '@/i18n';
 
 const ACTIVITIES_PER_PAGE = 8;
 const SEARCH_FIELDS: (keyof ActivityTask)[] = ['title', 'description'];
@@ -68,10 +69,10 @@ export const useActivitiesPage = () => {
   const validateForm = (data: ActivityFormData) => {
     const errors: Record<string, string> = {};
     if (!data.name.trim()) {
-      errors.name = 'Activity name is required';
+      errors.name = t("Activity name is required");
     }
     if (!data.date) {
-      errors.date = 'Date is required';
+      errors.date = t("Date is required");
     }
     return Object.keys(errors).length > 0 ? errors : null;
   };
@@ -85,21 +86,21 @@ export const useActivitiesPage = () => {
   const statsConfig = [
     {
       key: 'total',
-      label: 'Total Activities',
+      label: t("Total Activities"),
       calculate: (data: ActivityTask[]) => data.length,
       icon: FileText,
       color: 'text-primary',
     },
     {
       key: 'filtered',
-      label: 'Filtered Results',
+      label: t("Filtered Results"),
       calculate: () => searchAndFilter.filteredData.length,
       icon: CheckCircle,
       color: 'text-primary',
     },
     {
       key: 'upcoming',
-      label: 'Upcoming',
+      label: t("Upcoming Activities"),
       calculate: (data: ActivityTask[]) =>
         data.filter((a) => a.date >= todayISO()).length,
       icon: Calendar,
@@ -125,13 +126,13 @@ export const useActivitiesPage = () => {
       createModal.closeModal();
       form.resetForm();
       toast({
-        title: 'Success',
-        description: 'Activity created successfully',
+        title: t("Success"),
+        description: t("Activity created successfully"),
       });
     } catch (error) {
       toast({
-        title: 'Error',
-        description: getApiErrorMessage(error, 'Failed to create activity'),
+        title: t("Error"),
+        description: getApiErrorMessage(error, t("Failed to create activity")),
         variant: 'destructive',
       });
     }
@@ -158,13 +159,13 @@ export const useActivitiesPage = () => {
       editModal.closeModal();
       form.resetForm();
       toast({
-        title: 'Success',
-        description: 'Activity updated successfully',
+        title: t("Success"),
+        description: t("Activity updated successfully"),
       });
     } catch (error) {
       toast({
-        title: 'Error',
-        description: getApiErrorMessage(error, 'Failed to update activity'),
+        title: t("Error"),
+        description: getApiErrorMessage(error, t("Failed to update activity")),
         variant: 'destructive',
       });
     }
@@ -172,21 +173,21 @@ export const useActivitiesPage = () => {
 
   const handleDelete = (activity: ActivityTask) => {
     confirmDialog.showDialog({
-      title: 'Delete Activity',
-      description: `Are you sure you want to delete "${activity.title}"? This action cannot be undone.`,
-      confirmText: 'Delete',
+      title: t("Delete Activity"),
+      description: t("Are you sure you want to delete \"{name}\"? This action cannot be undone.", { name: activity.title }),
+      confirmText: t("Delete"),
       variant: 'destructive',
       onConfirm: async () => {
         try {
           await deleteActivity.mutateAsync(activity.id);
           toast({
-            title: 'Success',
-            description: 'Activity deleted successfully',
+            title: t("Success"),
+            description: t("Activity deleted successfully"),
           });
         } catch (error) {
           toast({
-            title: 'Error',
-            description: getApiErrorMessage(error, 'Failed to delete activity'),
+            title: t("Error"),
+            description: getApiErrorMessage(error, t("Failed to delete activity")),
             variant: 'destructive',
           });
         }

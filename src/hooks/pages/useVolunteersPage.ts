@@ -20,6 +20,7 @@ import {
 import { isVolunteer } from '@/config/permissions';
 import { User } from '@/types/user';
 import { Users, Award, Clock } from 'lucide-react';
+import { t } from '@/i18n';
 
 const VOLUNTEERS_PER_PAGE = 6;
 const SEARCH_FIELDS: (keyof User)[] = ['name', 'email', 'skills'];
@@ -99,14 +100,14 @@ export const useVolunteersPage = () => {
   const statsConfig = [
     {
       key: 'total',
-      label: 'Total Volunteers',
+      label: t("Total Volunteers"),
       icon: Users,
       calculate: (data: User[]) => data.length,
       color: 'text-primary',
     },
     {
       key: 'active',
-      label: 'Active Volunteers',
+      label: t("Active Volunteers"),
       icon: Award,
       calculate: (data: User[]) =>
         data.filter((u) => u.isActive === true).length,
@@ -114,14 +115,14 @@ export const useVolunteersPage = () => {
     },
     {
       key: 'hours',
-      label: 'Hours This Month',
+      label: t("Hours This Month"),
       icon: Clock,
       calculate: () => dashboardStats?.hoursThisMonth ?? '—',
       color: 'text-warm-accent',
     },
     {
       key: 'new',
-      label: 'New This Month',
+      label: t("New This Month"),
       icon: Users,
       calculate: (data: User[]) => {
         const now = new Date();
@@ -153,24 +154,25 @@ export const useVolunteersPage = () => {
   const confirmToggleVolunteerStatus = async () => {
     if (!volunteerToToggle) return;
 
-    const action = volunteerToToggle.isActive ? 'deactivated' : 'activated';
-    const actionCapitalized = volunteerToToggle.isActive
-      ? 'Deactivated'
-      : 'Activated';
+    const { name, isActive: deactivating } = volunteerToToggle;
 
     try {
       await toggleUserStatusMutation.mutateAsync(volunteerToToggle.id);
       toast({
-        title: `Volunteer ${actionCapitalized}`,
-        description: `${volunteerToToggle.name} has been successfully ${action}.`,
+        title: deactivating ? t("Volunteer Deactivated") : t("Volunteer Activated"),
+        description: deactivating
+          ? t("{name} has been successfully deactivated.", { name })
+          : t("{name} has been successfully activated.", { name }),
       });
       setVolunteerToToggle(null);
     } catch (error) {
       toast({
-        title: 'Error',
+        title: t("Error"),
         description: getApiErrorMessage(
           error,
-          `The volunteer could not be ${action}. Please try again.`
+          deactivating
+            ? t("The volunteer could not be deactivated. Please try again.")
+            : t("The volunteer could not be activated. Please try again.")
         ),
         variant: 'destructive',
       });
@@ -219,8 +221,8 @@ export const useVolunteersPage = () => {
       );
       if (isAlreadyAssigned) {
         toast({
-          title: 'Activity already assigned',
-          description: 'This activity is already assigned to the volunteer.',
+          title: t("Activity already assigned"),
+          description: t("This activity is already assigned to the volunteer."),
           variant: 'destructive',
         });
         return;
@@ -232,8 +234,8 @@ export const useVolunteersPage = () => {
       });
 
       toast({
-        title: 'Activity assigned',
-        description: `${activity.title} has been assigned to ${user.name}.`,
+        title: t("Activity assigned"),
+        description: t("{activity} has been assigned to {name}.", { activity: activity.title, name: user.name }),
       });
 
       // Update modal data to reflect the change
@@ -245,9 +247,9 @@ export const useVolunteersPage = () => {
       setSearchActivity('');
     } catch (error) {
       toast({
-        title: 'Error assigning activity',
+        title: t("Error assigning activity"),
         description:
-          'There was an error assigning the activity. Please try again.',
+          t("There was an error assigning the activity. Please try again."),
         variant: 'destructive',
       });
     }
@@ -264,8 +266,8 @@ export const useVolunteersPage = () => {
       });
 
       toast({
-        title: 'Activity removed',
-        description: 'The activity has been removed from the volunteer.',
+        title: t("Activity removed"),
+        description: t("The activity has been removed from the volunteer."),
       });
 
       // Update modal data to reflect the change
@@ -277,9 +279,9 @@ export const useVolunteersPage = () => {
       activityModal.openModal(updatedUser);
     } catch (error) {
       toast({
-        title: 'Error removing activity',
+        title: t("Error removing activity"),
         description:
-          'There was an error removing the activity. Please try again.',
+          t("There was an error removing the activity. Please try again."),
         variant: 'destructive',
       });
     }

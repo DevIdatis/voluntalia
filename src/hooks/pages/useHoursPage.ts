@@ -16,6 +16,7 @@ import { getHoursLeft, weekEndOf, weekStartOf } from "@/lib/weeklyHours";
 import { WorkLog, CreateWorkLogDTO } from "@/types/workLog";
 import { ActivityTask } from '@/types/activity';
 import { Clock, Award, Calendar } from "lucide-react";
+import { t, tHours } from "@/i18n";
 
 interface HoursFormData {
   date: string;
@@ -68,23 +69,23 @@ export const useHoursPage = () => {
   const validateForm = (data: HoursFormData) => {
     const errors: Record<string, string> = {};
     if (!data.date) {
-      errors.date = "Date is required";
+      errors.date = t("Date is required");
     } else if (data.date > lastDay) {
-      errors.date = "Future weeks are not allowed";
+      errors.date = t("Future weeks are not allowed");
     }
     const hours = Number(data.hours);
     if (!data.hours) {
-      errors.hours = "Hours is required";
+      errors.hours = t("Hours is required");
     } else if (!(hours > 0)) {
-      errors.hours = "Hours must be greater than 0";
+      errors.hours = t("Hours must be greater than 0");
     } else if (data.date) {
       const left = getHoursLeft(worklog, data.date, editingEntry);
       if (hours > left) {
-        errors.hours = `Hours cannot exceed the ${left} available that week`;
+        errors.hours = t("Hours cannot exceed the {name} available that week", { name: left });
       }
     }
     if (!data.description.trim()) {
-      errors.description = "Description is required";
+      errors.description = t("Description is required");
     }
     return Object.keys(errors).length > 0 ? errors : null;
   };
@@ -107,28 +108,28 @@ export const useHoursPage = () => {
   const statsConfig = [
     {
       key: 'total',
-      label: 'Total Hours',
+      label: t("Total Hours"),
       calculate: () => totalHours,
       icon: Clock,
       color: 'text-primary'
     },
     {
       key: 'approved',
-      label: 'Approved Hours',
+      label: t("Approved Hours"),
       calculate: () => approvedHours,
       icon: Award,
       color: 'text-soft-green'
     },
     {
       key: 'pending',
-      label: 'Pending Hours',
+      label: t("Pending Hours"),
       calculate: () => pendingHours,
       icon: Clock,
       color: 'text-warm-accent'
     },
     {
       key: 'entries',
-      label: 'Total Entries',
+      label: t("Total Entries"),
       calculate: (data: WorkLog[]) => data.length,
       icon: Calendar,
       color: 'text-destructive'
@@ -139,10 +140,10 @@ export const useHoursPage = () => {
 
   // Filter options
   const filterOptions = [
-    { value: "all", label: "All Status" },
-    { value: "approved", label: "Approved" },
-    { value: "pending", label: "Pending" },
-    { value: "rejected", label: "Rejected" }
+    { value: "all", label: t("All Status") },
+    { value: "approved", label: t("Approved") },
+    { value: "pending", label: t("Pending") },
+    { value: "rejected", label: t("Rejected") }
   ];
 
   // Actions
@@ -164,15 +165,17 @@ export const useHoursPage = () => {
       }
 
       toast({
-        title: editingEntry ? "Hours Updated" : "Hours Logged",
-        description: `Your hours have been ${editingEntry ? "updated" : "logged"} successfully.`
+        title: editingEntry ? t("Hours Updated") : t("Hours Logged"),
+        description: editingEntry
+          ? t("Your hours have been updated successfully.")
+          : t("Your hours have been logged successfully.")
       });
 
       closeForm();
     } catch (error) {
       toast({
-        title: "Error",
-        description: getApiErrorMessage(error, "Failed to save hours. Please try again."),
+        title: t("Error"),
+        description: getApiErrorMessage(error, t("Failed to save hours. Please try again.")),
         variant: "destructive"
       });
     }
@@ -204,21 +207,24 @@ export const useHoursPage = () => {
 
   const handleDeleteEntry = (entry: WorkLog) => {
     confirmDialog.showDialog({
-      title: "Delete Hours",
-      description: `Are you sure you want to delete the ${entry.hours} hours of ${formatDate(entry.weekStart)}? This action cannot be undone.`,
-      confirmText: "Delete",
+      title: t("Delete Hours"),
+      description: t("Are you sure you want to delete this entry ({hours}, {date})? This action cannot be undone.", {
+        hours: tHours(entry.hours),
+        date: formatDate(entry.weekStart),
+      }),
+      confirmText: t("Delete"),
       variant: "destructive",
       onConfirm: async () => {
         try {
           await deleteWorklog.mutateAsync(entry.id);
           toast({
-            title: "Entry Deleted",
-            description: "Hour entry has been removed."
+            title: t("Entry Deleted"),
+            description: t("Hour entry has been removed.")
           });
         } catch (error) {
           toast({
-            title: "Error",
-            description: getApiErrorMessage(error, "Failed to delete hours. Please try again."),
+            title: t("Error"),
+            description: getApiErrorMessage(error, t("Failed to delete hours. Please try again.")),
             variant: "destructive"
           });
         }

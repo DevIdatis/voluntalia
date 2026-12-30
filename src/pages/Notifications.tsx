@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { getApiErrorMessage } from "@/lib/apiError";
+import { formatDateTime } from "@/lib/formatDate";
 import { useToast } from "@/hooks/use-toast";
 import { Bell, Plus, Users, Send, User, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,6 +18,7 @@ import { useUsers } from "@/hooks/user/useUsers";
 import { useNotifications } from "@/hooks/notification/useNotifications";
 import { useSendNotification } from "@/hooks/notification/useSendNotification";
 import { useMarkNotificationRead } from "@/hooks/notification/useMarkNotificationRead";
+import { t } from "@/i18n";
 
 const Notifications = () => {
   const { data: notifications = [], isLoading, isError } = useNotifications();
@@ -74,18 +76,14 @@ const Notifications = () => {
     setNewNotification({ message: "", recipient: "everyone", selectedUsers: [] });
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString() + " " + new Date(dateString).toLocaleTimeString();
-  };
-
   const handleCreateNotification = async () => {
     if (!newNotification.message.trim()) {
-      toast({ title: "Error", description: "Please write a message.", variant: "destructive" });
+      toast({ title: t("Error"), description: t("Please write a message."), variant: "destructive" });
       return;
     }
 
     if (newNotification.recipient === "specific" && newNotification.selectedUsers.length === 0) {
-      toast({ title: "Error", description: "Please select at least one recipient.", variant: "destructive" });
+      toast({ title: t("Error"), description: t("Please select at least one recipient."), variant: "destructive" });
       return;
     }
 
@@ -102,7 +100,7 @@ const Notifications = () => {
     const failures = results.filter((result) => result.status === "rejected");
 
     if (failures.length === 0) {
-      toast({ title: "Success", description: "Notification sent successfully!" });
+      toast({ title: t("Success"), description: t("Notification sent successfully!") });
       closeModal();
       return;
     }
@@ -113,11 +111,14 @@ const Notifications = () => {
       selectedUsers: prev.selectedUsers.filter((_, i) => results[i]?.status === "rejected"),
     }));
     toast({
-      title: "Error",
+      title: t("Error"),
       description:
         failures.length < receivers.length
-          ? `Not delivered to ${failures.length} of ${receivers.length} users. Try again to resend it to them.`
-          : getApiErrorMessage(failures[0].reason, "Failed to send notification."),
+          ? t("Not delivered to {failed} of {total} users. Try again to resend it to them.", {
+              failed: failures.length,
+              total: receivers.length,
+            })
+          : getApiErrorMessage(failures[0].reason, t("Failed to send notification.")),
       variant: "destructive",
     });
   };
@@ -131,9 +132,14 @@ const Notifications = () => {
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Notifications</h1>
+            <h1 className="text-3xl font-bold text-foreground">{t("Notifications")}</h1>
             <p className="text-muted-foreground mt-2">
-              {canSend ? "Manage and view all notifications" : "Messages from your coordinators"} ({unreadCount} unread)
+              {t(
+                canSend
+                  ? "Manage and view all notifications ({count} unread)"
+                  : "Messages from your coordinators ({count} unread)",
+                { count: unreadCount }
+              )}
             </p>
           </div>
 
@@ -142,31 +148,31 @@ const Notifications = () => {
               <DialogTrigger asChild>
                 <Button className="shadow-soft">
                   <Plus className="h-4 w-4 mr-2" />
-                  Create Notification
+                  {t("Create Notification")}
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-md">
                 <DialogHeader>
-                  <DialogTitle>Create New Notification</DialogTitle>
+                  <DialogTitle>{t("Create New Notification")}</DialogTitle>
                   <DialogDescription>
-                    Send a notification to users in the system.
+                    {t("Send a notification to users in the system.")}
                   </DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="message">Message *</Label>
+                    <Label htmlFor="message">{t("Message *")}</Label>
                     <Textarea
                       id="message"
                       value={newNotification.message}
                       onChange={(e) => setNewNotification((prev) => ({ ...prev, message: e.target.value }))}
-                      placeholder="Enter notification message"
+                      placeholder={t("Enter notification message")}
                       rows={3}
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="recipient">Recipients</Label>
+                    <Label htmlFor="recipient">{t("Recipients")}</Label>
                     <Select
                       value={newNotification.recipient}
                       onValueChange={(value) =>
@@ -181,21 +187,21 @@ const Notifications = () => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="everyone">All volunteers</SelectItem>
-                        <SelectItem value="specific">Specific Users</SelectItem>
+                        <SelectItem value="everyone">{t("All volunteers")}</SelectItem>
+                        <SelectItem value="specific">{t("Specific Users")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   {newNotification.recipient === "specific" && (
                     <div className="space-y-3">
-                      <Label>Select Users</Label>
+                      <Label>{t("Select Users")}</Label>
 
                       <div className="relative">
                         <div className="flex items-center border rounded-md px-3 py-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                           <User className="h-4 w-4 text-muted-foreground mr-2 shrink-0" />
                           <Input
-                            placeholder="Search users by name..."
+                            placeholder={t("Search users by name...")}
                             value={userSearchQuery}
                             onChange={(e) => {
                               setUserSearchQuery(e.target.value);
@@ -226,7 +232,7 @@ const Notifications = () => {
 
                         {showUserDropdown && userSearchQuery && filteredUsers.length === 0 && (
                           <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-3 text-sm text-muted-foreground">
-                            No users found
+                            {t("No users found")}
                           </div>
                         )}
                       </div>
@@ -239,7 +245,7 @@ const Notifications = () => {
                               <button
                                 type="button"
                                 onClick={() => handleRemoveUser(user.id)}
-                                aria-label={`Remove ${user.name}`}
+                                aria-label={t("Remove {name}", { name: user.name })}
                                 className="ml-1 hover:bg-muted rounded-full p-0.5 transition-colors"
                               >
                                 <X className="h-3 w-3" />
@@ -251,7 +257,7 @@ const Notifications = () => {
 
                       {selectedUserObjects.length === 0 && (
                         <p className="text-xs text-muted-foreground">
-                          Select at least one user to continue
+                          {t("Select at least one user to continue")}
                         </p>
                       )}
                     </div>
@@ -259,11 +265,11 @@ const Notifications = () => {
 
                   <div className="flex justify-end space-x-2 pt-4">
                     <Button variant="outline" onClick={closeModal}>
-                      Cancel
+                      {t("Cancel")}
                     </Button>
                     <Button onClick={handleCreateNotification} disabled={isSending}>
                       <Send className="h-4 w-4 mr-2" />
-                      Send Notification
+                      {t("Send Notification")}
                     </Button>
                   </div>
                 </div>
@@ -276,17 +282,17 @@ const Notifications = () => {
           {isLoading ? (
             <Card>
               <CardContent className="pt-6">
-                <p className="text-center text-muted-foreground py-8">Loading notifications...</p>
+                <p className="text-center text-muted-foreground py-8">{t("Loading notifications...")}</p>
               </CardContent>
             </Card>
           ) : isError ? (
-            <p className="text-center text-destructive py-8">Error loading notifications</p>
+            <p className="text-center text-destructive py-8">{t("Error loading notifications")}</p>
           ) : notifications.length === 0 ? (
             <Card>
               <CardContent className="pt-6">
                 <div className="text-center py-8">
                   <Bell className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">No notifications yet</p>
+                  <p className="text-muted-foreground">{t("No notifications yet")}</p>
                 </div>
               </CardContent>
             </Card>
@@ -308,10 +314,10 @@ const Notifications = () => {
                         <div className="flex items-center space-x-4 text-sm text-muted-foreground">
                           <span className="flex items-center space-x-1">
                             <Users className="h-3 w-3" />
-                            <span>From: {notification.senderName ?? "Unknown"}</span>
+                            <span>{t("From: {name}", { name: notification.senderName ?? t("Unknown") })}</span>
                           </span>
                           <span>•</span>
-                          <span>{formatDate(notification.createdAt)}</span>
+                          <span>{formatDateTime(notification.createdAt)}</span>
                         </div>
                       </div>
                     </div>
@@ -322,7 +328,7 @@ const Notifications = () => {
                         onClick={() => markAsRead.mutate(notification.id)}
                         disabled={markAsRead.isPending}
                       >
-                        Mark as read
+                        {t("Mark as read")}
                       </Button>
                     )}
                   </div>

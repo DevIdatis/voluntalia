@@ -1,3 +1,5 @@
+import { getLocale, getLocaleSettings, LocaleSettings } from '@/i18n';
+
 export type DateFormat = 'short' | 'medium' | 'long';
 
 const FORMAT_OPTIONS: Record<DateFormat, Intl.DateTimeFormatOptions> = {
@@ -25,19 +27,31 @@ export function todayISO(now = new Date()): string {
   return `${now.getFullYear()}-${month}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+/** The numeric formats offered in Settings, e.g. 'DD/MM/YYYY'. */
+const formatNumeric = (date: Date, pattern: string): string => {
+  const [year, month, day] = todayISO(date).split('-');
+  return pattern.replace('YYYY', year).replace('MM', month).replace('DD', day);
+};
+
 /**
- * Safely formats a date-like value using Intl.DateTimeFormat.
+ * Safely formats a date-like value using Intl.DateTimeFormat, or the numeric
+ * format the user chose in Settings.
  * Accepts Date | number | ISO string. Returns '-' for falsy/invalid values.
  */
 export function formatDate(
   value: string | number | Date | null | undefined,
-  opts?: { locale?: string; format?: DateFormat }
+  opts?: { locale?: string; format?: DateFormat; dateFormat?: LocaleSettings['dateFormat'] }
 ): string {
   if (!value) return '-';
-  const { locale = (typeof navigator !== 'undefined' && navigator.language) || 'en-US', format = 'short' } = opts || {};
+  const {
+    locale = getLocale(),
+    format = 'short',
+    dateFormat = getLocaleSettings().dateFormat,
+  } = opts || {};
 
   const date = parseDate(value);
   if (Number.isNaN(date.getTime())) return '-';
+  if (dateFormat !== 'auto') return formatNumeric(date, dateFormat);
 
   try {
     return new Intl.DateTimeFormat(locale, FORMAT_OPTIONS[format]).format(date);
@@ -49,6 +63,13 @@ export function formatDate(
       return '-';
     }
   }
+}
+
+/** Date and time, for moments such as when a notification was sent. */
+export function formatDateTime(value: string | number | Date | null | undefined): string {
+  const date = formatDate(value, { format: 'medium' });
+  if (date === '-') return date;
+  return `${date}, ${parseDate(value).toLocaleTimeString(getLocale(), { timeStyle: 'short' })}`;
 }
 
 export default formatDate;

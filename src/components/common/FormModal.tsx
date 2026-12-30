@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { t } from "@/i18n";
 
 interface FormModalProps {
   isOpen: boolean;
@@ -18,8 +19,8 @@ export const FormModal: React.FC<FormModalProps> = ({
   onClose,
   onSubmit,
   title,
-  submitText = "Save",
-  cancelText = "Cancel",
+  submitText = t("Save"),
+  cancelText = t("Cancel"),
   isLoading = false,
   children
 }) => {

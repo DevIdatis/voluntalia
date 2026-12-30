@@ -30,6 +30,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/ui/pagination';
+import { t } from '@/i18n';
 
 export default function Activities() {
   const [skillsModalOpen, setSkillsModalOpen] = useState(false);
@@ -74,8 +75,8 @@ export default function Activities() {
 
   return (
     <PageLayout
-      title="Activities Management"
-      description="Manage volunteer activities and tasks"
+      title={t("Activities Management")}
+      description={t("Manage volunteer activities and tasks")}
     >
       {/* Stats */}
       <StatsGrid stats={stats} columns={3} className="mb-6" />
@@ -84,23 +85,23 @@ export default function Activities() {
       <SearchFilterBar
         searchTerm={searchAndFilter.searchTerm}
         onSearchChange={searchAndFilter.setSearchTerm}
-        searchPlaceholder="Search activities..."
+        searchPlaceholder={t("Search activities...")}
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               onClick={() => setSkillsModalOpen(true)}
               className="shadow-soft"
             >
               <Award className="h-4 w-4 mr-2" />
-              Manage Skills
+              {t("Manage Skills")}
             </Button>
             <Button
               onClick={() => createModal.openModal()}
               className="shadow-soft"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add Activity
+              {t("Add Activity")}
             </Button>
           </div>
         }
@@ -110,7 +111,7 @@ export default function Activities() {
       {/* Activities Table */}
       <Card className="shadow-soft border-accent/20">
         <CardHeader>
-          <CardTitle>Activities List</CardTitle>
+          <CardTitle>{t("Activities List")}</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -119,26 +120,26 @@ export default function Activities() {
             </div>
           ) : error ? (
             <p className="text-center text-destructive py-8">
-              Error loading activities
+              {t("Error loading activities")}
             </p>
           ) : searchAndFilter.filteredData.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-muted-foreground">
                 {searchAndFilter.searchTerm
-                  ? 'No activities found matching your search.'
-                  : 'No activities available.'}
+                  ? t("No activities found matching your search.")
+                  : t("No activities available.")}
               </p>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Volunteers</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("Name")}</TableHead>
+                  <TableHead>{t("Description")}</TableHead>
+                  <TableHead>{t("Date")}</TableHead>
+                  <TableHead>{t("Volunteers")}</TableHead>
+                  <TableHead>{t("Status")}</TableHead>
+                  <TableHead className="text-right">{t("Actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -156,7 +157,7 @@ export default function Activities() {
                         </span>
                       ) : (
                         <span className="text-xs text-muted-foreground italic">
-                          No description
+                          {t("No description")}
                         </span>
                       )}
                     </TableCell>
@@ -167,7 +168,7 @@ export default function Activities() {
                       <button
                         type="button"
                         onClick={() => handleShowVolunteers(activity)}
-                        aria-label={`Show volunteers for ${activity.title}`}
+                        aria-label={t("Show volunteers for {name}", { name: activity.title })}
                       >
                         <Badge variant="default">
                           {activity.totalVolunteers}
@@ -176,7 +177,7 @@ export default function Activities() {
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">
-                        {activity.date >= todayISO() ? 'Upcoming' : 'Finished'}
+                        {activity.date >= todayISO() ? t("Upcoming") : t("Finished")}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
@@ -185,7 +186,7 @@ export default function Activities() {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleEdit(activity)}
-                          aria-label={`Edit ${activity.title}`}
+                          aria-label={t("Edit {name}", { name: activity.title })}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
@@ -193,7 +194,7 @@ export default function Activities() {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDelete(activity)}
-                          aria-label={`Delete ${activity.title}`}
+                          aria-label={t("Delete {name}", { name: activity.title })}
                           className="text-red-600 hover:text-red-700"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -259,18 +260,18 @@ export default function Activities() {
           handleModalClose();
         }}
         onSubmit={handleCreate}
-        title="Create New Activity"
-        submitText="Create Activity"
+        title={t("Create New Activity")}
+        submitText={t("Create Activity")}
         isLoading={isCreating}
       >
         <div className="space-y-4">
           <div>
-            <Label htmlFor="name">Activity Name *</Label>
+            <Label htmlFor="name">{t("Activity Name *")}</Label>
             <Input
               id="name"
               value={form.formData.name}
               onChange={(e) => form.updateField('name', e.target.value)}
-              placeholder="Enter activity name"
+              placeholder={t("Enter activity name")}
             />
             {form.errors.name && (
               <p className="text-sm text-destructive mt-1">
@@ -279,7 +280,7 @@ export default function Activities() {
             )}
           </div>
           <div>
-            <Label htmlFor="date">Date *</Label>
+            <Label htmlFor="date">{t("Date *")}</Label>
             <Input
               id="date"
               type="date"
@@ -293,12 +294,12 @@ export default function Activities() {
             )}
           </div>
           <div>
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">{t("Description")}</Label>
             <Textarea
               id="description"
               value={form.formData.description}
               onChange={(e) => form.updateField('description', e.target.value)}
-              placeholder="Enter activity description (optional)"
+              placeholder={t("Enter activity description (optional)")}
               rows={3}
             />
           </div>
@@ -313,18 +314,18 @@ export default function Activities() {
           handleModalClose();
         }}
         onSubmit={handleUpdate}
-        title="Edit Activity"
-        submitText="Update Activity"
+        title={t("Edit Activity")}
+        submitText={t("Update Activity")}
         isLoading={isUpdating}
       >
         <div className="space-y-4">
           <div>
-            <Label htmlFor="edit-name">Activity Name *</Label>
+            <Label htmlFor="edit-name">{t("Activity Name *")}</Label>
             <Input
               id="edit-name"
               value={form.formData.name}
               onChange={(e) => form.updateField('name', e.target.value)}
-              placeholder="Enter activity name"
+              placeholder={t("Enter activity name")}
             />
             {form.errors.name && (
               <p className="text-sm text-destructive mt-1">
@@ -333,7 +334,7 @@ export default function Activities() {
             )}
           </div>
           <div>
-            <Label htmlFor="edit-date">Date *</Label>
+            <Label htmlFor="edit-date">{t("Date *")}</Label>
             <Input
               id="edit-date"
               type="date"
@@ -347,12 +348,12 @@ export default function Activities() {
             )}
           </div>
           <div>
-            <Label htmlFor="edit-description">Description</Label>
+            <Label htmlFor="edit-description">{t("Description")}</Label>
             <Textarea
               id="edit-description"
               value={form.formData.description}
               onChange={(e) => form.updateField('description', e.target.value)}
-              placeholder="Enter activity description (optional)"
+              placeholder={t("Enter activity description (optional)")}
               rows={3}
             />
           </div>
@@ -370,8 +371,8 @@ export default function Activities() {
           showVolunteersModal.closeModal();
           handleModalClose();
         }}
-        title={`Volunteers for ${showVolunteersModal.data?.title ?? ''}`}
-        submitText="Close"
+        title={t("Volunteers for {name}", { name: showVolunteersModal.data?.title ?? '' })}
+        submitText={t("Close")}
       >
         <div className="space-y-4">
           <div>
@@ -379,7 +380,7 @@ export default function Activities() {
               <div className="max-h-60 overflow-y-auto">
                 {!showVolunteersModal.data?.volunteers?.length && (
                   <p className="text-sm text-muted-foreground">
-                    No volunteers assigned yet.
+                    {t("No volunteers assigned yet.")}
                   </p>
                 )}
                 {showVolunteersModal.data?.volunteers?.map((volunteer) => (

@@ -4,6 +4,7 @@ import { LoadError } from "@/components/common/LoadError";
 import { ReviewHoursButtons } from "@/components/hours/ReviewHoursButtons";
 import { usePendingWorkLogs } from "@/hooks/workLog/usePendingWorkLogs";
 import { formatDate } from "@/lib/formatDate";
+import { t, tHours } from "@/i18n";
 
 interface PendingHoursListProps {
   /** Muestra solo las primeras entradas. */
@@ -16,9 +17,9 @@ export const PendingHoursList: React.FC<PendingHoursListProps> = ({ limit }) => 
 
   if (!entries) {
     return isError ? (
-      <LoadError message="Could not load the hours to review." onRetry={refetch} />
+      <LoadError message={t("Could not load the hours to review.")} onRetry={refetch} />
     ) : (
-      <p className="text-sm text-muted-foreground">Loading...</p>
+      <p className="text-sm text-muted-foreground">{t("Loading...")}</p>
     );
   }
 
@@ -26,7 +27,7 @@ export const PendingHoursList: React.FC<PendingHoursListProps> = ({ limit }) => 
     return (
       <div className="text-center py-8">
         <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-        <p className="text-muted-foreground">No hours waiting for review</p>
+        <p className="text-muted-foreground">{t("No hours waiting for review")}</p>
       </div>
     );
   }
@@ -34,7 +35,7 @@ export const PendingHoursList: React.FC<PendingHoursListProps> = ({ limit }) => 
   return (
     <ul className="space-y-3">
       {entries.slice(0, limit).map((entry) => {
-        const hours = `${entry.hours} ${entry.hours === 1 ? "hour" : "hours"}`;
+        const hours = tHours(entry.hours);
         return (
           <li key={entry.id}>
             <Card className="shadow-card">
@@ -44,14 +45,14 @@ export const PendingHoursList: React.FC<PendingHoursListProps> = ({ limit }) => 
                     {entry.user.name} - {hours}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Week of {formatDate(entry.weekStart, { format: "medium" })}
+                    {t("Week of {date}", { date: formatDate(entry.weekStart, { format: "medium" }) })}
                     {entry.activity && ` • ${entry.activity.title}`}
                   </p>
                   {entry.notes && (
                     <p className="text-sm text-muted-foreground mt-1">{entry.notes}</p>
                   )}
                 </div>
-                <ReviewHoursButtons entryId={entry.id} label={`${hours} of ${entry.user.name}`} />
+                <ReviewHoursButtons entryId={entry.id} label={t("{hours} of {name}", { hours, name: entry.user.name })} />
               </CardContent>
             </Card>
           </li>

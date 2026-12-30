@@ -10,20 +10,21 @@ import { useToast } from "@/hooks/use-toast";
 import { getApiErrorCode, getApiErrorMessage } from "@/lib/apiError";
 import { passwordSchema } from "@/lib/password";
 import { changePassword } from "@/services/authService";
+import { msg, t } from "@/i18n";
 
 const schema = z
   .object({
-    currentPassword: z.string().min(1, "Current password is required"),
+    currentPassword: z.string().min(1, msg("Current password is required")),
     newPassword: passwordSchema,
     confirmPassword: z.string(),
   })
   .refine((values) => values.newPassword !== values.currentPassword, {
     path: ["newPassword"],
-    message: "The new password must be different from the current one",
+    message: msg("The new password must be different from the current one"),
   })
   .refine((values) => values.newPassword === values.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Passwords do not match",
+    message: msg("Passwords do not match"),
   });
 
 // Igual que en Login: sin strictNullChecks, z.infer marca los campos como opcionales.
@@ -36,14 +37,14 @@ interface FormValues {
 const EMPTY: FormValues = { currentPassword: "", newPassword: "", confirmPassword: "" };
 
 const FIELDS = [
-  { name: "currentPassword", label: "Current Password", autoComplete: "current-password" },
+  { name: "currentPassword", label: msg("Current Password"), autoComplete: "current-password" },
   {
     name: "newPassword",
-    label: "New Password",
+    label: msg("New Password"),
     autoComplete: "new-password",
-    help: "At least 8 characters, with uppercase, lowercase, a number and a special character.",
+    help: msg("At least 8 characters, with uppercase, lowercase, a number and a special character."),
   },
-  { name: "confirmPassword", label: "Confirm New Password", autoComplete: "new-password" },
+  { name: "confirmPassword", label: msg("Confirm New Password"), autoComplete: "new-password" },
 ] as const;
 
 export const ChangePasswordForm = () => {
@@ -56,15 +57,15 @@ export const ChangePasswordForm = () => {
     onSuccess: (tokens) => {
       updateTokens(tokens);
       form.reset(EMPTY);
-      toast({ title: "Password changed", description: "Your other sessions have been closed." });
+      toast({ title: t("Password changed"), description: t("Your other sessions have been closed.") });
     },
     onError: (error) => {
-      const message = getApiErrorMessage(error, "Could not change your password. Please try again.");
+      const message = getApiErrorMessage(error, t("Could not change your password. Please try again."));
       if (getApiErrorCode(error) === "INVALID_CURRENT_PASSWORD") {
         form.setError("currentPassword", { message }, { shouldFocus: true });
         return;
       }
-      toast({ title: "Error", description: message, variant: "destructive" });
+      toast({ title: t("Error"), description: message, variant: "destructive" });
     },
   });
 
@@ -83,18 +84,18 @@ export const ChangePasswordForm = () => {
             name={name}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{label}</FormLabel>
+                <FormLabel>{t(label)}</FormLabel>
                 <FormControl>
                   <Input {...field} type="password" autoComplete={autoComplete} maxLength={128} />
                 </FormControl>
-                {"help" in rest && <FormDescription>{rest.help}</FormDescription>}
+                {"help" in rest && <FormDescription>{t(rest.help)}</FormDescription>}
                 <FormMessage />
               </FormItem>
             )}
           />
         ))}
         <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "Changing..." : "Change Password"}
+          {mutation.isPending ? t("Changing...") : t("Change Password")}
         </Button>
       </form>
     </Form>
