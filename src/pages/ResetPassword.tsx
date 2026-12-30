@@ -29,7 +29,7 @@ const validatePassword = (password: string): string[] => {
   if (result.success) return [];
 
   // Extract unique error messages from Zod validation result
-  const messages = result.error.errors.map((error) => error.message);
+  const messages = result.error.issues.map((issue) => issue.message);
   return Array.from(new Set(messages));
 };
 
