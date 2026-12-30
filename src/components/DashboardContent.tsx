@@ -2,14 +2,15 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Clock, Users, ArrowRight, CheckCircle } from "lucide-react";
+import { Clock, Users, ArrowRight, CheckCircle, Lock } from "lucide-react";
 import { LoadError } from "@/components/common/LoadError";
 import { PendingHoursList } from "@/components/hours/PendingHoursList";
 import { useActivities } from "@/hooks/activity/useActivities";
 import { useCurrentUser } from "@/hooks/user/useCurrentUser";
 import { useWorkLog } from "@/hooks/workLog/useWorkLog";
+import { useResource } from "@/hooks/resource/useResource";
 import { useAuth } from "@/contexts/AuthContext";
-import { isVolunteer } from "@/config/permissions";
+import { isLegal, isVolunteer } from "@/config/permissions";
 import { formatDate } from "@/lib/formatDate";
 import { getUpcoming } from "@/lib/personalStats";
 import { ActivityTask } from "@/types/activity";
@@ -190,13 +191,61 @@ const VolunteerContent = () => {
   );
 };
 
+/** Los últimos documentos reservados, que la API ya da del más reciente al más antiguo. */
+const LegalContent = () => {
+  const { data, isError, refetch } = useResource();
+  const recent = data?.filter((resource) => resource.restricted).slice(0, PREVIEW_ITEMS);
+
+  return (
+    <Card className="shadow-card hover:shadow-hover transition-smooth lg:col-span-2">
+      <CardHeader>
+        <CardTitle className="flex items-center space-x-2">
+          <Lock className="h-5 w-5 text-amber-600" />
+          <span>Latest Restricted Documents</span>
+        </CardTitle>
+        <CardDescription>Only coordinators and legal can see them</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {!recent ? (
+          isError ? (
+            <LoadError message="Could not load the documents." onRetry={refetch} />
+          ) : (
+            <p className="text-sm text-muted-foreground">Loading...</p>
+          )
+        ) : recent.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No restricted documents yet.</p>
+        ) : (
+          recent.map((resource) => (
+            <div key={resource.id} className="p-4 bg-gradient-soft rounded-lg border border-border">
+              <p className="font-medium text-foreground break-words">{resource.filename}</p>
+              <p className="text-sm text-muted-foreground">
+                {formatDate(resource.createdAt, { format: "medium" })}
+              </p>
+            </div>
+          ))
+        )}
+        <QuickActions>
+          <QuickLink to="/resources">View Documents</QuickLink>
+          <QuickLink to="/notifications">Notifications</QuickLink>
+        </QuickActions>
+      </CardContent>
+    </Card>
+  );
+};
+
 export const DashboardContent = () => {
   const { user } = useAuth();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {isVolunteer(user?.role) ? <VolunteerContent /> : <CoordinatorContent />}
+        {isVolunteer(user?.role) ? (
+          <VolunteerContent />
+        ) : isLegal(user?.role) ? (
+          <LegalContent />
+        ) : (
+          <CoordinatorContent />
+        )}
       </div>
     </div>
   );

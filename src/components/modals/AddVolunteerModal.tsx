@@ -44,6 +44,7 @@ interface Credentials {
 const ROLE_OPTIONS = [
   { value: ROLES.VOLUNTEER as string, label: 'Volunteer' },
   { value: ROLES.COORDINATOR as string, label: 'Coordinator' },
+  { value: ROLES.LEGAL as string, label: 'Legal' },
 ];
 
 const emptyForm = {
@@ -91,6 +92,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
     } else {
       setFormData(emptyForm);
       setSkills([]);
+      setRole(ROLES.VOLUNTEER);
     }
   }, [open, isEdit, volunteer]);
 
@@ -103,11 +105,12 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
   const isOwnAccount = isEdit && volunteer?.id === currentUser?.id;
   const changesEmail =
     isEdit && formData.email.trim().toLowerCase() !== volunteer?.email.toLowerCase();
-  const changesRole = isEdit && role !== volunteer?.role;
+  const currentRole = isEdit ? volunteer?.role : ROLES.VOLUNTEER;
+  const changesRole = role !== currentRole;
   // Un rol que la web no ofrece se conserva mientras no se elija otro
-  const roleOptions = ROLE_OPTIONS.some((option) => option.value === volunteer?.role)
+  const roleOptions = ROLE_OPTIONS.some((option) => option.value === currentRole)
     ? ROLE_OPTIONS
-    : [...ROLE_OPTIONS, { value: volunteer?.role ?? role, label: volunteer?.role ?? role }];
+    : [...ROLE_OPTIONS, { value: currentRole ?? role, label: currentRole ?? role }];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,7 +132,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
         onOpenChange(false);
       } else {
         const password = generatePassword();
-        const created = await createUser.mutateAsync({ ...data, email, password });
+        const created = await createUser.mutateAsync({ ...data, email, password, role });
         setCredentials({ name: created.name, email: created.email, password });
       }
     } catch (error) {
@@ -286,23 +289,21 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                   required
                 />
               </div>
-              {isEdit && (
-                <div className="space-y-2">
-                  <Label htmlFor="role">Role</Label>
-                  <Select value={role} onValueChange={setRole} disabled={isOwnAccount}>
-                    <SelectTrigger id="role">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {roleOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+              <div className="space-y-2">
+                <Label htmlFor="role">Role</Label>
+                <Select value={role} onValueChange={setRole} disabled={isOwnAccount}>
+                  <SelectTrigger id="role">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {roleOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             {isOwnAccount && (
               <p className="text-sm text-muted-foreground">
@@ -313,8 +314,10 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
               <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
                 {changesRole && role === ROLES.COORDINATOR &&
                   'Coordinators can manage every volunteer, activity and resource. '}
-                {volunteer?.name} will have to sign in again
-                {changesEmail && ' with the new email'}.
+                {changesRole && role === ROLES.LEGAL &&
+                  'Legal users can see every restricted document. '}
+                {isEdit &&
+                  `${volunteer?.name} will have to sign in again${changesEmail ? ' with the new email' : ''}.`}
               </p>
             )}
           </div>

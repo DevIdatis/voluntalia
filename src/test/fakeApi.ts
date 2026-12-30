@@ -25,6 +25,14 @@ interface FakeEntry {
   activity: null;
 }
 
+interface FakeDocument {
+  id: string;
+  user_id: string;
+  filename: string;
+  description: string;
+  restricted: boolean;
+}
+
 interface Request {
   method: string;
   url: string;
@@ -40,6 +48,7 @@ export const createFakeApi = () => {
     { id: "u1", name: "Ana Coordinadora", email: "ana@example.com", role: "COORDINATOR", password: "Clave-2026", must_change_password: false, is_active: true },
     { id: "u2", name: "Lucía Voluntaria", email: "lucia@example.com", role: "VOLUNTEER", password: "Clave-2026", must_change_password: false, is_active: true },
     { id: "u3", name: "Nuevo Voluntario", email: "nuevo@example.com", role: "VOLUNTEER", password: "Inicial-2026", must_change_password: true, is_active: true },
+    { id: "u5", name: "Elena Legal", email: "elena@example.com", role: "LEGAL", password: "Clave-2026", must_change_password: false, is_active: true },
     { id: "u4", name: "Antiguo Voluntario", email: "antiguo@example.com", role: "VOLUNTEER", password: "Clave-2026", must_change_password: false, is_active: false },
   ];
   const worklog: FakeEntry[] = [
@@ -47,6 +56,10 @@ export const createFakeApi = () => {
   ];
   let activities = [
     { id: "a1", title: "Recogida de juguetes", description: "Campaña de Navidad", date: "2099-01-05", created_name: "Ana Coordinadora", total_volunteers: 0, volunteers: [] },
+  ];
+  let documents: FakeDocument[] = [
+    { id: "d1", user_id: "u1", filename: "Manual.pdf", description: "Para todos", restricted: false },
+    { id: "d2", user_id: "u1", filename: "Convenio.pdf", description: "Con el ayuntamiento", restricted: true },
   ];
   const requests: Request[] = [];
   /** Tokens aceptados y de quién son. Vaciarlo equivale a que caduquen. */
@@ -70,6 +83,19 @@ export const createFakeApi = () => {
   });
 
   const publicEntry = ({ user_id: _userId, ...entry }: FakeEntry) => entry;
+
+  const publicDocument = (document: FakeDocument) => ({
+    ...document,
+    mimetype: "application/pdf",
+    type: "document",
+    format: "pdf",
+    size: "1024",
+    downloads: 0,
+    tags: "[]",
+    category_id: "c1",
+    resource_type_id: "t1",
+    created_at: "2026-12-01T10:00:00.000Z",
+  });
 
   const handle = ({ method, url, body }: Request, token: string): Reply => {
     const route = `${method} ${url}`;
@@ -108,6 +134,27 @@ export const createFakeApi = () => {
 
     if (route === "GET /auth/me") return [200, { user: publicUser(user) }];
     if (route === "GET /activity") return [200, { activities }];
+    if (route === "GET /notification") return [200, { data: [] }];
+    if (route === "GET /document/categories") return [200, { categories: [{ id: "c1", name: "Legal" }] }];
+    if (route === "GET /document/types") return [200, { types: [{ id: "t1", name: "document" }] }];
+    if (route === "GET /document") {
+      const visible = documents.filter((item) => !item.restricted || user.role !== "VOLUNTEER");
+      return [200, { documents: visible.map(publicDocument) }];
+    }
+    if (method === "POST" && url.startsWith("/document/upload") && user.role !== "VOLUNTEER") {
+      if (user.role === "LEGAL" && body.restricted === "false") {
+        return [403, { error: "You can only upload restricted documents" }];
+      }
+      const document = {
+        id: `d${documents.length + 1}`,
+        user_id: user.id,
+        filename: `${body.title}.pdf`,
+        description: String(body.description),
+        restricted: body.restricted ? body.restricted === "true" : user.role === "LEGAL",
+      };
+      documents = [document, ...documents];
+      return [201, { document: publicDocument(document) }];
+    }
     if (route === "GET /worklog/me") {
       return [200, { worklog: worklog.filter((entry) => entry.user_id === user.id).map(publicEntry) }];
     }
@@ -131,6 +178,20 @@ export const createFakeApi = () => {
       const active = users.filter((u) => u.role === "VOLUNTEER" && u.is_active);
       return [200, { totalVolunteers: active.length, activeActivities: activities.length, hoursThisMonth: 6 }];
     }
+    if (route === "POST /auth/register") {
+      const created = {
+        id: `u${users.length + 1}`,
+        name: String(body.name),
+        email: String(body.email),
+        role: String(body.role ?? "VOLUNTEER"),
+        password: String(body.password),
+        must_change_password: true,
+        is_active: true,
+      };
+      users.push(created);
+      return [201, { user: publicUser(created) }];
+    }
+    if (route === "GET /skill") return [200, { skills: [] }];
     if (route === "GET /users") return [200, { users: users.map(publicUser) }];
     if (route === "GET /worklog/pending") {
       const pending = worklog.filter((entry) => entry.status === "pending");
@@ -147,6 +208,13 @@ export const createFakeApi = () => {
       if (!entry) return NOT_FOUND;
       entry.status = String(body.status);
       return [200, { ok: true }];
+    }
+    const restriction = /^PATCH \/document\/(\w+)$/.exec(route);
+    if (restriction) {
+      const document = documents.find((item) => item.id === restriction[1]);
+      if (!document) return NOT_FOUND;
+      document.restricted = body.restricted === true;
+      return [200, { document: publicDocument(document) }];
     }
     if (route === "POST /activity/create") {
       const activity = {
@@ -173,7 +241,10 @@ export const createFakeApi = () => {
     const request = {
       method: config.method.toUpperCase(),
       url: config.url,
-      body: config.data ? JSON.parse(config.data) : undefined,
+      body:
+        config.data instanceof FormData
+          ? Object.fromEntries(config.data.entries())
+          : config.data && JSON.parse(config.data),
     };
     requests.push(request);
     const token = String(config.headers.Authorization ?? "").replace("Bearer ", "");

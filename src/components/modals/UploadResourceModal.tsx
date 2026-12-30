@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,7 +20,7 @@ const EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "png", "
 const TEMPLATE_EXTENSIONS = ["xls", "xlsx", "docx", "pptx"];
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
-const emptyForm = { title: "", description: "", category: "", type: "" };
+const emptyForm = { title: "", description: "", category: "", type: "", restricted: false };
 
 const getExtension = (fileName: string) => fileName.split(".").pop()?.toLowerCase() ?? "";
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
@@ -29,9 +30,11 @@ interface UploadResourceModalProps {
   onOpenChange: (open: boolean) => void;
   categories: ResourceCategory[];
   types: ResourceType[];
+  /** El usuario no puede subir documentos visibles para todos. */
+  restrictedOnly?: boolean;
 }
 
-const UploadResourceModal = ({ open, onOpenChange, categories, types }: UploadResourceModalProps) => {
+const UploadResourceModal = ({ open, onOpenChange, categories, types, restrictedOnly = false }: UploadResourceModalProps) => {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadResource = useUploadResource();
@@ -40,6 +43,8 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types }: UploadRe
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState("");
   const [formData, setFormData] = useState(emptyForm);
+
+  const restricted = restrictedOnly || formData.restricted;
 
   const showError = (title: string, description: string) =>
     toast({ title, description, variant: "destructive" });
@@ -98,6 +103,7 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types }: UploadRe
         format: getExtension(selectedFile.name),
         type: types.find((t) => t.id === formData.type)?.name ?? "document",
         tags,
+        restricted,
         onProgress: setUploadProgress,
       });
       toast({
@@ -127,7 +133,9 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types }: UploadRe
         <DialogHeader>
           <DialogTitle>Upload Resource</DialogTitle>
           <DialogDescription>
-            Share a document or training material with the volunteer community.
+            {restrictedOnly
+              ? "Store a document that only coordinators and legal can see."
+              : "Share a document or training material with the volunteer community."}
           </DialogDescription>
         </DialogHeader>
 
@@ -239,6 +247,23 @@ const UploadResourceModal = ({ open, onOpenChange, categories, types }: UploadRe
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+          </div>
+
+          <div className="flex items-start space-x-2">
+            <Checkbox
+              id="restricted"
+              className="mt-0.5"
+              checked={restricted}
+              disabled={restrictedOnly}
+              onCheckedChange={(checked) => setFormData({ ...formData, restricted: checked === true })}
+              aria-describedby="restricted-help"
+            />
+            <div>
+              <Label htmlFor="restricted">Restricted</Label>
+              <p id="restricted-help" className="text-sm text-muted-foreground">
+                Only coordinators and legal can see it. The category does not restrict a document.
+              </p>
             </div>
           </div>
 

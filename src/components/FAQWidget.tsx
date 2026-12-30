@@ -13,44 +13,51 @@ const FAQWidget = () => {
   const faqs = [
     {
       id: "activities",
-      role: ROLES.COORDINATOR,
+      roles: [ROLES.COORDINATOR],
       question: "How do I create a new activity?",
       answer: "Navigate to the Activities page from the main menu, then click the 'Add Activity' button. Fill in the name, date and description. To assign volunteers, open the Volunteers page and use the 'Activities' button on their card."
     },
     {
       id: "volunteers",
-      role: ROLES.COORDINATOR,
+      roles: [ROLES.COORDINATOR],
       question: "How do I add volunteers to the system?",
       answer: "Go to the Volunteers page and click 'Add Volunteer'. Enter the volunteer's personal information, contact details, and any relevant skills or preferences. Save to add them to your volunteer database."
     },
     {
       id: "hours",
+      roles: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
       question: "How do I track volunteer hours?",
       answer: "Visit the Hours page to view and manage volunteer time tracking. Each person logs their own hours, and coordinators approve or reject them from the volunteer's profile."
     },
     {
       id: "notifications",
-      role: ROLES.COORDINATOR,
+      roles: [ROLES.COORDINATOR],
       question: "How do I send notifications?",
       answer: "Go to the Notifications page where you can create new notifications. Choose whether to send to everyone or specific volunteers, write your message, and click send."
     },
     {
       id: "resources",
-      role: ROLES.COORDINATOR,
+      roles: [ROLES.COORDINATOR],
       question: "How do I upload and manage resources?",
       answer: "Access the Resources page to upload files, documents, and materials that volunteers can access. Click 'Upload Resource' and select your files to share with your team."
     },
     {
       id: "read-notifications",
-      role: ROLES.VOLUNTEER,
+      roles: [ROLES.VOLUNTEER, ROLES.LEGAL],
       question: "Where do I see messages from my coordinators?",
       answer: "Open the Notifications page. Unread messages are highlighted; use 'Mark as read' once you have seen them."
     },
     {
       id: "read-resources",
-      role: ROLES.VOLUNTEER,
+      roles: [ROLES.VOLUNTEER, ROLES.LEGAL],
       question: "Where do I find training materials and documents?",
       answer: "Open the Resources page. You can search by title, description or tag, filter by category, and download any file."
+    },
+    {
+      id: "restricted-resources",
+      roles: [ROLES.COORDINATOR, ROLES.LEGAL],
+      question: "Who can see restricted documents?",
+      answer: "Only coordinators and legal. Everything legal uploads is restricted; coordinators choose it when uploading and can change it later with the padlock on each resource."
     },
     {
       id: "theme",
@@ -62,7 +69,7 @@ const FAQWidget = () => {
       question: "How do I update my profile?",
       answer: "Click on your profile picture or name in the navigation, then select 'Profile'. Here you can update your personal information, contact details, and account settings."
     }
-  ].filter((faq) => !faq.role || faq.role === user?.role);
+  ].filter((faq) => !faq.roles || faq.roles.some((role) => role === user?.role));
 
   return (
     <>

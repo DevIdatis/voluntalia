@@ -8,6 +8,9 @@ Gestiona la organización, voluntarios y actividades. Tiene acceso completo a to
 ### 🟢 **VOLUNTEER** (Voluntario)
 Usuario estándar que participa en actividades. Tiene acceso limitado a sus propios datos y actividades asignadas.
 
+### 🟠 **LEGAL** (Legal)
+Gestiona los documentos reservados, que solo ven este rol y los coordinadores. No accede a voluntarios, actividades ni horas.
+
 ### 🔴 **ADMIN** (Administrador)
 *Rol futuro - no implementado aún*
 
@@ -15,17 +18,17 @@ Usuario estándar que participa en actividades. Tiene acceso limitado a sus prop
 
 ## 🔐 Matriz de Permisos por Página
 
-| Página | Ruta | COORDINATOR | VOLUNTEER | Notas |
-|--------|------|-------------|-----------|-------|
-| **Dashboard** | `/` | ✅ Datos de la organización y horas por revisar | ✅ Sus actividades y sus horas | El contenido depende del rol |
-| **Profile** | `/profile` | ✅ Su propio perfil | ✅ Su propio perfil | Ambos pueden editar su perfil |
-| **Change password** | `/change-password` | ✅ | ✅ | Única página disponible hasta cambiar la contraseña inicial. Después se cambia desde Profile (y Settings) |
-| **Volunteers** | `/volunteers` | ✅ Ver/gestionar todos | ❌ Sin acceso | Solo COORDINATOR. Puede cambiar el correo y el rol de los demás, no los suyos |
-| **Activities** | `/activities` | ✅ CRUD completo | ❌ Sin acceso | Solo COORDINATOR puede crear/editar |
-| **Hours** | `/hours` | ✅ Sus horas y las pendientes de todos | ✅ Sus horas | COORDINATOR aprueba o rechaza desde «To Review», el Dashboard o el perfil del voluntario |
-| **Resources** | `/resources` | ✅ Gestionar recursos | ✅ Ver y descargar todos | Solo COORDINATOR puede subir y borrar. Cada COORDINATOR ve el botón de borrar en los recursos que ha subido |
-| **Notifications** | `/notifications` | ✅ Enviar/recibir | ✅ Leer las suyas | Solo COORDINATOR puede enviar |
-| **Settings** | `/settings` | ✅ Su propia configuración | ✅ Su propia configuración | |
+| Página | Ruta | COORDINATOR | VOLUNTEER | LEGAL | Notas |
+|--------|------|-------------|-----------|-------|-------|
+| **Dashboard** | `/` | ✅ Datos de la organización y horas por revisar | ✅ Sus actividades y sus horas | ✅ Cifras y últimos documentos reservados | El contenido depende del rol |
+| **Profile** | `/profile` | ✅ Su propio perfil | ✅ Su propio perfil | ✅ Su propio perfil | Todos pueden editar su perfil |
+| **Change password** | `/change-password` | ✅ | ✅ | ✅ | Única página disponible hasta cambiar la contraseña inicial. Después se cambia desde Profile (y Settings) |
+| **Volunteers** | `/volunteers` | ✅ Ver/gestionar todos | ❌ Sin acceso | ❌ Sin acceso | Solo COORDINATOR. Puede cambiar el correo y el rol de los demás, no los suyos |
+| **Activities** | `/activities` | ✅ CRUD completo | ❌ Sin acceso | ❌ Sin acceso | Solo COORDINATOR puede crear/editar |
+| **Hours** | `/hours` | ✅ Sus horas y las pendientes de todos | ✅ Sus horas | ❌ Sin acceso | COORDINATOR aprueba o rechaza desde «To Review», el Dashboard o el perfil del voluntario |
+| **Resources** | `/resources` | ✅ Gestionar recursos | ✅ Ver y descargar los generales | ✅ Ver y descargar todos; subir reservados y borrar los suyos | Los reservados no aparecen para VOLUNTEER. Solo COORDINATOR decide cuáles lo son. Cada COORDINATOR ve el botón de borrar en los recursos que ha subido |
+| **Notifications** | `/notifications` | ✅ Enviar/recibir | ✅ Leer las suyas | ✅ Leer las suyas | Solo COORDINATOR puede enviar |
+| **Settings** | `/settings` | ✅ Su propia configuración | ✅ Su propia configuración | ✅ Su propia configuración | |
 
 ---
 
@@ -76,6 +79,7 @@ El menú de navegación filtra automáticamente las opciones según el rol del u
 
 - **COORDINATOR:** cifras globales, próximas actividades de la organización y horas pendientes de revisar
 - **VOLUNTEER:** sus actividades asignadas, sus horas del mes, las pendientes de aprobar y sus últimos registros
+- **LEGAL:** cuántos documentos hay y los últimos reservados
 
 ---
 

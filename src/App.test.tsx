@@ -18,6 +18,9 @@ vi.stubGlobal("ResizeObserver", class {
   disconnect() {}
 });
 
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.scrollIntoView = () => {};
+
 let api: ReturnType<typeof createFakeApi>;
 let user: UserEvent;
 
@@ -181,6 +184,81 @@ describe("hours", () => {
   });
 });
 
+describe("restricted documents", () => {
+  const upload = async () => {
+    await user.click(await screen.findByRole("button", { name: "Upload Resource" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const file = new File(["%PDF-1.7"], "Contrato.pdf", { type: "application/pdf" });
+    await user.upload(dialog.getByLabelText("File Upload *"), file);
+    await user.type(dialog.getByLabelText("Description *"), "Contrato de cesión");
+    await user.click(dialog.getByLabelText("Category *"));
+    await user.click(await screen.findByRole("option", { name: "Legal" }));
+    return dialog;
+  };
+  const uploads = () =>
+    api.requests.filter((r) => r.url.startsWith("/document/upload")).map((r) => r.body.restricted);
+
+  it("does not offer volunteers any way to manage documents", async () => {
+    await signInAt("/resources", "lucia@example.com");
+    expect(await screen.findByText("Manual.pdf")).toBeTruthy();
+    expect(screen.queryByText("Convenio.pdf")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Upload|Restrict|Delete/ })).toBeNull();
+  });
+
+  it("gives legal its own dashboard and menu", async () => {
+    await signInAt("/", "elena@example.com");
+    expect(await screen.findByText("Convenio.pdf")).toBeTruthy();
+    const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(links).toEqual(["/", "/resources", "/notifications", "/settings"]);
+    expect(screen.queryByRole("button", { name: "My Hours" })).toBeNull();
+    expect(api.requests.some((r) => /worklog|dashboard|activity/.test(r.url))).toBe(false);
+  });
+
+  it.each(["/volunteers", "/activities", "/hours"])("keeps legal out of %s", async (path) => {
+    await signInAt(path, "elena@example.com");
+    expect(await screen.findByText(/don't have permission/)).toBeTruthy();
+  });
+
+  it("only lets legal upload restricted documents", async () => {
+    await signInAt("/resources", "elena@example.com");
+    const dialog = await upload();
+    const checkbox = dialog.getByRole("checkbox", { name: "Restricted" });
+    expect(checkbox.getAttribute("aria-checked")).toBe("true");
+    expect(checkbox.hasAttribute("disabled")).toBe(true);
+    await user.click(dialog.getByRole("button", { name: "Upload Resource" }));
+
+    expect(await screen.findByText("Contrato.pdf")).toBeTruthy();
+    expect(uploads()).toEqual(["true"]);
+    // Solo puede borrar el suyo, y no decide quién ve los documentos
+    expect(screen.getAllByRole("button", { name: /^Delete / })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Restrict|restriction/ })).toBeNull();
+  });
+
+  it.each([
+    [false, "false"],
+    [true, "true"],
+  ])("lets a coordinator choose when uploading (restricted: %s)", async (restricted, sent) => {
+    await signInAt("/resources", "ana@example.com");
+    const dialog = await upload();
+    if (restricted) await user.click(dialog.getByRole("checkbox", { name: "Restricted" }));
+    await user.click(dialog.getByRole("button", { name: "Upload Resource" }));
+    expect(await screen.findByText("Contrato.pdf")).toBeTruthy();
+    expect(uploads()).toEqual([sent]);
+  });
+
+  it("asks a coordinator before making a document visible to everyone", async () => {
+    await signInAt("/resources", "ana@example.com");
+    const button = { name: "Remove restriction from Convenio.pdf" };
+    await user.click(await screen.findByRole("button", button));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    expect(api.sent("PATCH /document/d2")).toEqual([]);
+    await user.click(dialog.getByRole("button", { name: "Make visible to everyone" }));
+
+    expect(await screen.findByRole("button", { name: "Restrict Convenio.pdf" })).toBeTruthy();
+    expect(api.sent("PATCH /document/d2")).toEqual([{ restricted: false }]);
+  });
+});
+
 describe("volunteers", () => {
   const figure = async (label: string) =>
     (await screen.findByText(label)).parentElement.textContent.replace(label, "");
@@ -194,7 +272,33 @@ describe("volunteers", () => {
     expect(await figure("Total Volunteers")).toBe("3");
     expect(await figure("Active Volunteers")).toBe("2");
     expect(screen.getByText("Ana Coordinadora")).toBeTruthy();
-    expect(screen.getByText(/of 4 users/)).toBeTruthy();
+    expect(screen.getByText(/of 5 users/)).toBeTruthy();
+  });
+});
+
+describe("accounts", () => {
+  it.each([
+    [undefined, "VOLUNTEER"],
+    ["Legal", "LEGAL"],
+  ])("creates an account (chosen role: %s)", async (option, role) => {
+    await signInAt("/volunteers", "ana@example.com");
+    await user.click(await screen.findByRole("button", { name: "Add Volunteer" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByLabelText(/First Name/), "Marta");
+    await user.type(dialog.getByLabelText(/Last Name/), "Gil");
+    await user.type(dialog.getByLabelText(/Email/), "marta@example.com");
+    await user.type(dialog.getByLabelText(/Country/), "España");
+    await user.type(dialog.getByLabelText(/Phone/), "+34 600 000 000");
+    await user.type(dialog.getByLabelText(/City/), "Madrid");
+    if (option) {
+      await user.click(dialog.getByLabelText("Role"));
+      await user.click(await screen.findByRole("option", { name: option }));
+      expect(dialog.getByText(/can see every restricted document/)).toBeTruthy();
+    }
+    await user.click(dialog.getByRole("button", { name: /^Add/ }));
+
+    expect(await screen.findByText("Volunteer Added")).toBeTruthy();
+    expect(api.sent("POST /auth/register")).toMatchObject([{ email: "marta@example.com", role }]);
   });
 });
 

@@ -1,14 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Plus, Calendar, Users, Hourglass, User, LucideIcon } from "lucide-react";
+import { Plus, Calendar, Users, Hourglass, User, FileText, Lock, LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { LoadError } from "@/components/common/LoadError";
 import { useDashboardStats } from "@/hooks/dashboard/useDashboardStats";
 import { useCurrentUser } from "@/hooks/user/useCurrentUser";
 import { usePendingWorkLogs } from "@/hooks/workLog/usePendingWorkLogs";
 import { useWorkLog } from "@/hooks/workLog/useWorkLog";
+import { useResource } from "@/hooks/resource/useResource";
 import { useAuth } from "@/contexts/AuthContext";
-import { isVolunteer } from "@/config/permissions";
+import { isLegal, isVolunteer } from "@/config/permissions";
 import { getPersonalHours, getUpcoming } from "@/lib/personalStats";
 
 interface StatCardProps {
@@ -92,10 +93,31 @@ const VolunteerStats = () => {
   );
 };
 
+const LegalStats = () => {
+  const resources = useResource();
+  const restricted = resources.data?.filter((resource) => resource.restricted).length;
+
+  return (
+    <>
+      <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <StatCard label="Restricted Documents" value={restricted} icon={Lock} {...AMBER} />
+        <StatCard
+          label="Documents for Everyone"
+          value={resources.data && resources.data.length - restricted}
+          icon={FileText}
+          {...BLUE}
+        />
+      </div>
+      <StatsError queries={[resources]} />
+    </>
+  );
+};
+
 export const DashboardHero = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const volunteer = isVolunteer(user?.role);
+  const legal = isLegal(user?.role);
 
   return (
     <div className="bg-gradient-soft py-12">
@@ -113,19 +135,19 @@ export const DashboardHero = () => {
             <Button
               size="lg"
               className="bg-gradient-primary hover:shadow-hover transition-smooth"
-              onClick={() => navigate(volunteer ? "/profile" : "/activities")}
+              onClick={() => navigate(volunteer || legal ? "/profile" : "/activities")}
             >
-              {volunteer ? <User className="h-5 w-5 mr-2" /> : <Plus className="h-5 w-5 mr-2" />}
-              {volunteer ? "My Profile" : "View Activities"}
+              {volunteer || legal ? <User className="h-5 w-5 mr-2" /> : <Plus className="h-5 w-5 mr-2" />}
+              {volunteer || legal ? "My Profile" : "View Activities"}
             </Button>
-            <Button variant="outline" size="lg" className="shadow-soft" onClick={() => navigate("/hours")}>
-              <Calendar className="h-5 w-5 mr-2" />
-              My Hours
+            <Button variant="outline" size="lg" className="shadow-soft" onClick={() => navigate(legal ? "/resources" : "/hours")}>
+              {legal ? <FileText className="h-5 w-5 mr-2" /> : <Calendar className="h-5 w-5 mr-2" />}
+              {legal ? "Documents" : "My Hours"}
             </Button>
           </div>
         </div>
 
-        {volunteer ? <VolunteerStats /> : <CoordinatorStats />}
+        {volunteer ? <VolunteerStats /> : legal ? <LegalStats /> : <CoordinatorStats />}
       </div>
     </div>
   );

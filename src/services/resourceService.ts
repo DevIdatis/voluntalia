@@ -20,6 +20,7 @@ export const uploadResourceWithFile = async (
   formData.append('format', dto.format);
   formData.append('type', dto.type);
   formData.append('tags', JSON.stringify(dto.tags)); // array como string
+  formData.append('restricted', String(dto.restricted));
   formData.append('file', dto.file);
 
   const response = await api.post<{ document: Resource }>(
@@ -69,6 +70,12 @@ export const getResourceCategories = async (): Promise<ResourceCategory[]> => {
 export const getResourceTypes = async (): Promise<ResourceType[]> => {
   const response = await api.get<{ types: ResourceType[] }>(`${ENDPOINTS.RESOURCE}/types`);
   return response.data.types;
+};
+
+// * COORDINATOR only: decide who can see a document
+export const setResourceRestricted = async (id: string, restricted: boolean): Promise<Resource> => {
+  const response = await api.patch<{ document: Resource }>(`${ENDPOINTS.RESOURCE}/${id}`, { restricted });
+  return response.data.document;
 };
 
 export const deleteResource = async (id: string): Promise<void> => {

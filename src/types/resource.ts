@@ -14,6 +14,8 @@ export interface Resource {
   mimetype: string;
   resourceTypeId?: string;
   categoryId?: string;
+  /** Solo lo ven coordinadores y LEGAL. */
+  restricted: boolean;
 }
 
 
@@ -29,4 +31,5 @@ export interface CreateResourceWithFileDTO {
   format: string;
   type: string;
   tags: string[];
+  restricted: boolean;
 }

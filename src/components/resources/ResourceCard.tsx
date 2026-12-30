@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Download, Eye, File, FileText, Trash2, Video } from "lucide-react";
+import { BookOpen, Download, Eye, File, FileText, Lock, LockOpen, Trash2, Video } from "lucide-react";
 import { formatDate } from "@/lib/formatDate";
 import { formatFileSize } from "@/lib/utils";
 import { Resource } from "@/types/resource";
@@ -21,10 +21,12 @@ interface ResourceCardProps {
   categoryName?: string;
   canPreview: boolean;
   canDelete: boolean;
+  canRestrict: boolean;
   isDownloading: boolean;
   onPreview: () => void;
   onDownload: () => void;
   onDelete: () => void;
+  onToggleRestricted: () => void;
 }
 
 export const ResourceCard: React.FC<ResourceCardProps> = ({
@@ -34,10 +36,12 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
   categoryName,
   canPreview,
   canDelete,
+  canRestrict,
   isDownloading,
   onPreview,
   onDownload,
   onDelete,
+  onToggleRestricted,
 }) => {
   const Icon = TYPE_ICONS[typeName] ?? FileText;
   const categoryColor = CATEGORY_COLORS[categoryName?.toLowerCase()] ?? "bg-gray-100 text-gray-800";
@@ -52,11 +56,19 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2 mb-2">
               <CardTitle className="text-lg break-words min-w-0">{resource.filename}</CardTitle>
-              {categoryName && (
-                <Badge variant="outline" className={categoryColor}>
-                  {categoryName}
-                </Badge>
-              )}
+              <div className="flex flex-wrap justify-end gap-1">
+                {resource.restricted && (
+                  <Badge variant="destructive">
+                    <Lock className="h-3 w-3 mr-1" />
+                    Restricted
+                  </Badge>
+                )}
+                {categoryName && (
+                  <Badge variant="outline" className={categoryColor}>
+                    {categoryName}
+                  </Badge>
+                )}
+              </div>
             </div>
             <CardDescription>{resource.description}</CardDescription>
           </div>
@@ -81,7 +93,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
               ))}
             </div>
           )}
-          <div className="flex space-x-2">
+          <div className="flex flex-wrap justify-end gap-2">
             {canPreview && (
               <Button variant="outline" size="sm" className="flex-1" onClick={onPreview}>
                 <Eye className="h-4 w-4 mr-2" />
@@ -92,6 +104,17 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
               <Download className="h-4 w-4 mr-2" />
               {isDownloading ? "Downloading..." : "Download"}
             </Button>
+            {canRestrict && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onToggleRestricted}
+                aria-label={`${resource.restricted ? "Remove restriction from" : "Restrict"} ${resource.filename}`}
+                title={resource.restricted ? "Remove restriction" : "Restrict"}
+              >
+                {resource.restricted ? <LockOpen className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+              </Button>
+            )}
             {canDelete && (
               <Button
                 variant="ghost"

@@ -12,6 +12,7 @@
 export const ROLES = {
   COORDINATOR: 'COORDINATOR',
   VOLUNTEER: 'VOLUNTEER',
+  LEGAL: 'LEGAL',
   ADMIN: 'ADMIN', // Futuro
 } as const;
 
@@ -25,14 +26,14 @@ export type Role = typeof ROLES[keyof typeof ROLES];
 export const CHANGE_PASSWORD_PATH = '/change-password';
 
 export const ROUTE_PERMISSIONS = {
-  DASHBOARD: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
-  PROFILE: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
+  DASHBOARD: [ROLES.COORDINATOR, ROLES.VOLUNTEER, ROLES.LEGAL],
+  PROFILE: [ROLES.COORDINATOR, ROLES.VOLUNTEER, ROLES.LEGAL],
   VOLUNTEERS: [ROLES.COORDINATOR],
   ACTIVITIES: [ROLES.COORDINATOR],
   HOURS: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
-  RESOURCES: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
-  NOTIFICATIONS: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
-  SETTINGS: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
+  RESOURCES: [ROLES.COORDINATOR, ROLES.VOLUNTEER, ROLES.LEGAL],
+  NOTIFICATIONS: [ROLES.COORDINATOR, ROLES.VOLUNTEER, ROLES.LEGAL],
+  SETTINGS: [ROLES.COORDINATOR, ROLES.VOLUNTEER, ROLES.LEGAL],
 } as const;
 
 // ============================================================================
@@ -47,11 +48,18 @@ export const isVolunteer = (userRole: string | undefined): boolean => {
 };
 
 /**
- * Verifica si un rol es coordinador: el único que sube y borra recursos
- * y envía notificaciones
+ * Verifica si un rol es coordinador: el único que sube recursos para todos,
+ * decide cuáles son reservados y envía notificaciones
  */
 export const isCoordinator = (userRole: string | undefined): boolean => {
   return userRole === ROLES.COORDINATOR;
+};
+
+/**
+ * Verifica si un rol es legal: ve los documentos reservados y solo sube de ese tipo
+ */
+export const isLegal = (userRole: string | undefined): boolean => {
+  return userRole === ROLES.LEGAL;
 };
 
 // ============================================================================
@@ -63,4 +71,5 @@ export default {
   ROUTE_PERMISSIONS,
   isVolunteer,
   isCoordinator,
+  isLegal,
 };

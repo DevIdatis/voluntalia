@@ -16,8 +16,9 @@ import { useResource } from "@/hooks/resource/useResource";
 import { Resource } from "@/types/resource";
 import useDownloadResource from "@/hooks/resource/useDownloadResource";
 import { useDeleteResource } from "@/hooks/resource/useDeleteResource";
+import { useSetResourceRestricted } from "@/hooks/resource/useSetResourceRestricted";
 import { useAuth } from "@/contexts/AuthContext";
-import { isCoordinator } from "@/config/permissions";
+import { isCoordinator, isLegal } from "@/config/permissions";
 import { useConfirmDialog } from "@/hooks/common/useConfirmDialog";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { getPreviewUrl } from "@/services/resourceService";
@@ -48,8 +49,14 @@ const Resources = () => {
   const download = useDownloadResource();
   const confirmDialog = useConfirmDialog();
   const deleteResource = useDeleteResource();
+  const setRestricted = useSetResourceRestricted();
   const { user } = useAuth();
   const canManage = isCoordinator(user?.role);
+  const legal = isLegal(user?.role);
+
+  // La API deja a un coordinador borrar cualquiera; la pantalla solo ofrece los propios
+  const canDelete = (resource: Resource) =>
+    resource.userId === user?.id && (canManage || (legal && resource.restricted));
 
   const handlePreview = async (resource: Resource) => {
     // La pestaña se abre ya, dentro del clic, para que el navegador no la bloquee.
@@ -94,6 +101,30 @@ const Resources = () => {
           toast({
             title: "Error",
             description: getApiErrorMessage(error, "Failed to delete resource. Please try again."),
+            variant: "destructive",
+          });
+        }
+      },
+    });
+  };
+
+  const handleToggleRestricted = (resource: Resource) => {
+    const restricted = !resource.restricted;
+    confirmDialog.showDialog({
+      title: restricted ? "Restrict Resource" : "Remove Restriction",
+      description: restricted
+        ? `Only coordinators and legal will be able to see "${resource.filename}". Volunteers who already downloaded it keep their copy.`
+        : `Every volunteer will be able to see and download "${resource.filename}".`,
+      confirmText: restricted ? "Restrict" : "Make visible to everyone",
+      variant: restricted ? "default" : "destructive",
+      onConfirm: async () => {
+        try {
+          await setRestricted.mutateAsync({ id: resource.id, restricted });
+          toast({ title: restricted ? "Resource Restricted" : "Resource Visible to Everyone" });
+        } catch (error) {
+          toast({
+            title: "Error",
+            description: getApiErrorMessage(error, "Failed to update resource. Please try again."),
             variant: "destructive",
           });
         }
@@ -205,7 +236,7 @@ const Resources = () => {
                   ))}
                 </SelectContent>
               </Select>
-              {canManage && (
+              {(canManage || legal) && (
                 <Button
                   onClick={() => setUploadModalOpen(true)}
                   className="bg-gradient-primary hover:shadow-hover transition-smooth"
@@ -247,11 +278,13 @@ const Resources = () => {
                         typeName={typeNameOf(resource)}
                         categoryName={categories.find((c) => c.id === resource.categoryId)?.name}
                         canPreview={PREVIEWABLE.includes(resource.mimetype)}
-                        canDelete={canManage && resource.userId === user?.id}
+                        canDelete={canDelete(resource)}
+                        canRestrict={canManage}
                         isDownloading={download.isPending && download.variables?.id === resource.id}
                         onPreview={() => handlePreview(resource)}
                         onDownload={() => download.mutate(resource)}
                         onDelete={() => handleDelete(resource)}
+                        onToggleRestricted={() => handleToggleRestricted(resource)}
                       />
                     ))}
                   </div>
@@ -267,6 +300,7 @@ const Resources = () => {
         onOpenChange={setUploadModalOpen}
         categories={categories}
         types={types}
+        restrictedOnly={legal}
       />
       <ConfirmDialog
         isOpen={confirmDialog.isOpen}
