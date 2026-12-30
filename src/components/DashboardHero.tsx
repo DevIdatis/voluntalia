@@ -1,19 +1,101 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Plus, Calendar, Users } from "lucide-react";
+import { Plus, Calendar, Users, Hourglass, User, LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { LoadError } from "@/components/common/LoadError";
 import { useDashboardStats } from "@/hooks/dashboard/useDashboardStats";
+import { useCurrentUser } from "@/hooks/user/useCurrentUser";
+import { usePendingWorkLogs } from "@/hooks/workLog/usePendingWorkLogs";
+import { useWorkLog } from "@/hooks/workLog/useWorkLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { isVolunteer } from "@/config/permissions";
+import { getPersonalHours, getUpcoming } from "@/lib/personalStats";
+
+interface StatCardProps {
+  label: string;
+  /** undefined mientras no se conoce: nunca se muestra como 0. */
+  value: number | undefined;
+  icon: LucideIcon;
+  iconClass: string;
+  boxClass: string;
+}
+
+const StatCard: React.FC<StatCardProps> = ({ label, value, icon: Icon, iconClass, boxClass }) => (
+  <Card className="p-6 bg-gradient-card shadow-card hover:shadow-hover transition-smooth">
+    <div className="flex items-center space-x-4">
+      <div className={`p-3 rounded-lg ${boxClass}`}>
+        <Icon className={`h-6 w-6 ${iconClass}`} />
+      </div>
+      <div>
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <p className="text-2xl font-bold text-foreground">{value ?? "—"}</p>
+      </div>
+    </div>
+  </Card>
+);
+
+const BLUE = { iconClass: "text-soft-blue", boxClass: "bg-soft-blue/10" };
+const GREEN = { iconClass: "text-soft-green", boxClass: "bg-soft-green/10" };
+const AMBER = { iconClass: "text-amber-600", boxClass: "bg-warm-accent/20" };
+
+interface Query {
+  data: unknown;
+  isError: boolean;
+  refetch: () => void;
+}
+
+const StatsError: React.FC<{ queries: Query[] }> = ({ queries }) => {
+  const failed = queries.filter((query) => query.isError && query.data === undefined);
+  if (failed.length === 0) return null;
+  return (
+    <div className="mt-6 flex justify-center">
+      <LoadError
+        message="Some figures could not be loaded."
+        onRetry={() => failed.forEach((query) => query.refetch())}
+      />
+    </div>
+  );
+};
+
+const CoordinatorStats = () => {
+  const stats = useDashboardStats();
+  const pending = usePendingWorkLogs();
+
+  return (
+    <>
+      <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatCard label="Total Volunteers" value={stats.data?.totalVolunteers} icon={Users} {...BLUE} />
+        <StatCard label="Active Events" value={stats.data?.activeActivities} icon={Calendar} {...GREEN} />
+        <StatCard label="Hours This Month" value={stats.data?.hoursThisMonth} icon={Plus} {...AMBER} />
+        <StatCard label="Entries to Review" value={pending.data?.length} icon={Hourglass} {...BLUE} />
+      </div>
+      <StatsError queries={[stats, pending]} />
+    </>
+  );
+};
+
+const VolunteerStats = () => {
+  const profile = useCurrentUser();
+  const worklog = useWorkLog();
+  const hours = worklog.data && getPersonalHours(worklog.data);
+  const upcoming = profile.data && getUpcoming(profile.data.user.volunteerActivities ?? []).length;
+
+  return (
+    <>
+      <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <StatCard label="My Upcoming Activities" value={upcoming} icon={Calendar} {...GREEN} />
+        <StatCard label="My Hours This Month" value={hours?.thisMonth} icon={Plus} {...AMBER} />
+        <StatCard label="My Hours Pending Approval" value={hours?.pending} icon={Hourglass} {...BLUE} />
+      </div>
+      <StatsError queries={[profile, worklog]} />
+    </>
+  );
+};
 
 export const DashboardHero = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: stats } = useDashboardStats();
-
-  // Los COORDINATOR gestionan actividades en /activities; los VOLUNTEER solo
-  // pueden ver las suyas en su perfil (no hay una pantalla de "unirse" todavía).
-  const activitiesDestination = isVolunteer(user?.role) ? "/profile" : "/activities";
+  const volunteer = isVolunteer(user?.role);
 
   return (
     <div className="bg-gradient-soft py-12">
@@ -28,9 +110,13 @@ export const DashboardHero = () => {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Button size="lg" className="bg-gradient-primary hover:shadow-hover transition-smooth" onClick={() => navigate(activitiesDestination)}>
-              <Plus className="h-5 w-5 mr-2" />
-              View Activities
+            <Button
+              size="lg"
+              className="bg-gradient-primary hover:shadow-hover transition-smooth"
+              onClick={() => navigate(volunteer ? "/profile" : "/activities")}
+            >
+              {volunteer ? <User className="h-5 w-5 mr-2" /> : <Plus className="h-5 w-5 mr-2" />}
+              {volunteer ? "My Profile" : "View Activities"}
             </Button>
             <Button variant="outline" size="lg" className="shadow-soft" onClick={() => navigate("/hours")}>
               <Calendar className="h-5 w-5 mr-2" />
@@ -39,43 +125,7 @@ export const DashboardHero = () => {
           </div>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="p-6 bg-gradient-card shadow-card hover:shadow-hover transition-smooth">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-soft-blue/10 rounded-lg">
-                <Users className="h-6 w-6 text-soft-blue" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Total Volunteers</p>
-                <p className="text-2xl font-bold text-foreground">{stats?.totalVolunteers || 0}</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6 bg-gradient-card shadow-card hover:shadow-hover transition-smooth">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-soft-green/10 rounded-lg">
-                <Calendar className="h-6 w-6 text-soft-green" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Active Events</p>
-                <p className="text-2xl font-bold text-foreground">{stats?.activeActivities || 0}</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6 bg-gradient-card shadow-card hover:shadow-hover transition-smooth">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-warm-accent/20 rounded-lg">
-                <Plus className="h-6 w-6 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Hours This Month</p>
-                <p className="text-2xl font-bold text-foreground">{stats?.hoursThisMonth || 0}</p>
-              </div>
-            </div>
-          </Card>
-        </div>
+        {volunteer ? <VolunteerStats /> : <CoordinatorStats />}
       </div>
     </div>
   );

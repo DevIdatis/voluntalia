@@ -1,6 +1,6 @@
 import api from "@/api/axios";
 import { ENDPOINTS } from "@/api/endpoints";
-import { WorkLog, CreateWorkLogDTO, UpdateWorkLogDTO } from "@/types/workLog";
+import { WorkLog, PendingWorkLog, CreateWorkLogDTO, UpdateWorkLogDTO } from "@/types/workLog";
 
 // El interceptor de axios ya convierte a/desde camelCase.
 export const getWorkLogsByUser = async (): Promise<WorkLog[]> => {
@@ -11,6 +11,12 @@ export const getWorkLogsByUser = async (): Promise<WorkLog[]> => {
 // * COORDINATOR only: fetch another user's worklog entries
 export const getWorkLogsForUser = async (userId: string): Promise<WorkLog[]> => {
   const response = await api.get(`${ENDPOINTS.WORKLOG}/user/${userId}`);
+  return response.data?.worklog ?? [];
+};
+
+// * COORDINATOR only: entries of every user waiting for review
+export const getPendingWorkLogs = async (): Promise<PendingWorkLog[]> => {
+  const response = await api.get(`${ENDPOINTS.WORKLOG}/pending`);
   return response.data?.worklog ?? [];
 };
 

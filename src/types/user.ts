@@ -34,6 +34,9 @@ export interface UpdateUserDTO {
   country?: string;
   city?: string;
   skills?: string[]; // ids; sustituye la lista completa
+  // Solo un COORDINATOR, y no en su propia cuenta
+  email?: string;
+  role?: string;
 }
 
 export interface UserResponse {

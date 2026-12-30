@@ -13,9 +13,15 @@ import { SearchFilterBar } from "@/components/common/SearchFilterBar";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { formatDate } from "@/lib/formatDate";
 import { Spinner } from "@/components/Spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PendingHoursList } from "@/components/hours/PendingHoursList";
+import { useAuth } from "@/contexts/AuthContext";
+import { isCoordinator } from "@/config/permissions";
 import { useHoursPage } from "@/hooks/pages/useHoursPage";
+import { usePendingWorkLogs } from "@/hooks/workLog/usePendingWorkLogs";
+import { useSearchParams } from "react-router-dom";
 
-const Hours: React.FC = () => {
+const MyHours: React.FC = () => {
   const {
     // Data
     activities,
@@ -52,18 +58,10 @@ const Hours: React.FC = () => {
       </div>
     );
 
-  if (error) return (
-      <PageLayout title="Volunteer Hours">
-        <p className="text-destructive">Error loading hours</p>
-      </PageLayout>
-    );
+  if (error) return <p className="text-destructive">Error loading hours</p>;
 
   return (
-    <div className="min-h-screen bg-background">
-      <PageLayout 
-        title="Volunteer Hours" 
-        description="Track and manage your volunteer time contributions"
-      >
+      <>
         {/* Stats Cards */}
         <StatsGrid stats={stats} columns={4} className="mb-8" />
 
@@ -263,8 +261,45 @@ const Hours: React.FC = () => {
           cancelText={confirmDialog.data?.cancelText}
           variant={confirmDialog.data?.variant}
         />
-      </PageLayout>
-    </div>
+      </>
+  );
+};
+
+const Hours: React.FC = () => {
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const canReview = isCoordinator(user?.role);
+  const { data: pending } = usePendingWorkLogs(canReview);
+
+  return (
+    <PageLayout
+      title="Volunteer Hours"
+      description="Track and manage your volunteer time contributions"
+    >
+      {canReview ? (
+        <Tabs
+          value={searchParams.get("view") === "pending" ? "pending" : "mine"}
+          onValueChange={(view) =>
+            setSearchParams(view === "pending" ? { view } : {}, { replace: true })
+          }
+        >
+          <TabsList className="mb-6">
+            <TabsTrigger value="mine">My Hours</TabsTrigger>
+            <TabsTrigger value="pending">
+              To Review{pending ? ` (${pending.length})` : ""}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="mine">
+            <MyHours />
+          </TabsContent>
+          <TabsContent value="pending">
+            <PendingHoursList />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <MyHours />
+      )}
+    </PageLayout>
   );
 };
 

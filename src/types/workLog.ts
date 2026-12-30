@@ -11,6 +11,11 @@ export interface WorkLog {
   activity: ActivityTask | null;
 }
 
+/** Entrada por revisar, con quien la registró. */
+export interface PendingWorkLog extends WorkLog {
+  user: { id: string; name: string };
+}
+
 export interface CreateWorkLogDTO{
   weekStart: string;
   hours: number;

@@ -115,7 +115,7 @@ export const useVolunteersPage = () => {
       key: 'hours',
       label: 'Hours This Month',
       icon: Clock,
-      calculate: () => dashboardStats?.hoursThisMonth ?? 0,
+      calculate: () => dashboardStats?.hoursThisMonth ?? '—',
       color: 'text-warm-accent',
     },
     {

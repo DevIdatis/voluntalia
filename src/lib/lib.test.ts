@@ -7,7 +7,10 @@ import { formatFileSize, getInitials } from "./utils";
 import { isInRange, matchesVolunteerFilters, NO_ADVANCED_FILTERS } from "./volunteerFilters";
 import { ROUTE_PERMISSIONS } from "@/config/permissions";
 import { canAccessRoute } from "./permissions";
+import { getPersonalHours, getUpcoming } from "./personalStats";
+import { ActivityTask } from "@/types/activity";
 import { User } from "@/types/user";
+import { WorkLog } from "@/types/workLog";
 
 const apiError = (status: number, data: unknown) => {
   const config = { headers: new AxiosHeaders() };
@@ -109,6 +112,28 @@ describe("passwordSchema", () => {
     ["Ab1!", "nouppercase1!", "NOLOWERCASE1!", "NoNumber!", "NoSpecial1"].forEach((value) =>
       expect(passwordSchema.safeParse(value).success).toBe(false)
     );
+  });
+});
+
+describe("personal stats", () => {
+  it("adds up the hours of the month without the rejected ones", () => {
+    const entry = (weekStart: string, hours: number, status: string) =>
+      ({ weekStart, hours, status }) as WorkLog;
+    const worklog = [
+      entry("2026-12-01", 2.25, "approved"),
+      entry("2026-12-28", 1.5, "pending"),
+      entry("2026-12-07", 12, "rejected"),
+      entry("2026-11-30", 5, "pending"),
+      entry("2025-12-01", 7, "approved"),
+    ];
+    expect(getPersonalHours(worklog, "2026-12-30")).toEqual({ thisMonth: 3.8, pending: 6.5 });
+    expect(getPersonalHours([], "2026-12-30")).toEqual({ thisMonth: 0, pending: 0 });
+  });
+
+  it("lists the activities from today on, the nearest first", () => {
+    const dates = ["2027-02-01", "2026-12-29", null, "2026-12-30"];
+    const activities = dates.map((date) => ({ date }) as ActivityTask);
+    expect(getUpcoming(activities, "2026-12-30").map((a) => a.date)).toEqual(["2026-12-30", "2027-02-01"]);
   });
 });
 

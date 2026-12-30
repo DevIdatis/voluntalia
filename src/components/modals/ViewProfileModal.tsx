@@ -1,17 +1,15 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { User, Mail, Calendar, Activity, Award, Clock, Check, X } from "lucide-react";
+import { User, Mail, Calendar, Activity, Award, Clock } from "lucide-react";
 import { User as UserType } from "@/types/user";
 import { useWorkLogsForUser } from "@/hooks/workLog/useWorkLogsForUser";
-import { useUpdateWorklogStatus } from "@/hooks/workLog/useUpdateWorklogStatus";
-import { getApiErrorMessage } from "@/lib/apiError";
+import { LoadError } from "@/components/common/LoadError";
+import { ReviewHoursButtons } from "@/components/hours/ReviewHoursButtons";
 import { formatDate as formatShortDate, todayISO } from "@/lib/formatDate";
 import { getInitials } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
 
 const formatDate = (date: string) => formatShortDate(date, { format: "long" });
 
@@ -26,9 +24,8 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
   onClose,
   volunteer
 }) => {
-  const { toast } = useToast();
-  const { data: worklog = [] } = useWorkLogsForUser(volunteer?.id, isOpen);
-  const updateStatus = useUpdateWorklogStatus();
+  const { data: loadedWorklog, isError, refetch } = useWorkLogsForUser(volunteer?.id, isOpen);
+  const worklog = loadedWorklog ?? [];
   const totalHours = worklog
     .filter((entry) => entry.status !== "rejected")
     .reduce((sum, entry) => sum + (entry.hours || 0), 0);
@@ -37,15 +34,6 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
 
   const upcomingActivities =
     volunteer.volunteerActivities?.filter((activity) => activity.date >= todayISO()).length ?? 0;
-
-  const handleReview = async (id: string, status: "approved" | "rejected") => {
-    try {
-      await updateStatus.mutateAsync({ id, status });
-      toast({ title: status === "approved" ? "Hours approved" : "Hours rejected" });
-    } catch (error) {
-      toast({ title: "Error", description: getApiErrorMessage(error, "Could not update the entry."), variant: "destructive" });
-    }
-  };
 
   const statusVariant = (status?: string) =>
     status === 'approved' ? 'default' : status === 'rejected' ? 'destructive' : 'secondary';
@@ -175,7 +163,13 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {worklog.length > 0 ? (
+              {!loadedWorklog ? (
+                isError ? (
+                  <LoadError message="Could not load the hours." onRetry={refetch} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">Loading...</p>
+                )
+              ) : worklog.length > 0 ? (
                 <div className="space-y-3">
                   {worklog.map((entry) => (
                     <div
@@ -196,28 +190,10 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                         )}
                       </div>
                       {entry.status === 'pending' && (
-                        <div className="flex items-center space-x-1 ml-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-soft-green hover:text-soft-green"
-                            disabled={updateStatus.isPending}
-                            onClick={() => handleReview(entry.id, 'approved')}
-                            aria-label="Approve hours"
-                          >
-                            <Check className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            disabled={updateStatus.isPending}
-                            onClick={() => handleReview(entry.id, 'rejected')}
-                            aria-label="Reject hours"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
+                        <ReviewHoursButtons
+                          entryId={entry.id}
+                          label={`${entry.hours} hours of ${volunteer.name}`}
+                        />
                       )}
                     </div>
                   ))}
@@ -238,7 +214,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                 <div className="flex items-center space-x-3">
                   <Clock className="h-8 w-8 text-warm-accent" />
                   <div>
-                    <p className="text-2xl font-bold text-foreground">{totalHours}</p>
+                    <p className="text-2xl font-bold text-foreground">{loadedWorklog ? totalHours : '—'}</p>
                     <p className="text-sm text-muted-foreground">Total Hours</p>
                   </div>
                 </div>

@@ -20,13 +20,19 @@ import { useCurrentUser } from '@/hooks/user/useCurrentUser';
 import { useWorkLog } from '@/hooks/workLog/useWorkLog';
 import { formatPhoneNumber, getInitials } from '@/lib/utils';
 import { formatDate } from '@/lib/formatDate';
+import { LoadError } from '@/components/common/LoadError';
 import { ChangePasswordCard } from '@/components/ChangePasswordCard';
 import { PersonalInfoCard } from '@/components/profile/PersonalInfoCard';
 import { SkillsCard } from '@/components/profile/SkillsCard';
 
 const Profile = () => {
   const { data, isLoading, error } = useCurrentUser();
-  const { data: worklog = [], isLoading: isWorklogLoading } = useWorkLog();
+  const {
+    data: loadedWorklog,
+    isLoading: isWorklogLoading,
+    refetch: refetchWorklog,
+  } = useWorkLog();
+  const worklog = loadedWorklog ?? [];
   if (isLoading || error) {
     return (
       <div className="min-h-screen bg-background">
@@ -83,7 +89,7 @@ const Profile = () => {
                 <div className="text-center grid grid-cols-2 gap-4">
                   <div className="p-3 bg-gradient-soft rounded-lg">
                     <div className="text-2xl font-bold text-primary">
-                      {totalHours}
+                      {loadedWorklog ? totalHours : '—'}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Total Hours
@@ -140,6 +146,8 @@ const Profile = () => {
                     <div className="space-y-4">
                       {isWorklogLoading ? (
                         <p className="text-sm text-muted-foreground">Loading activity...</p>
+                      ) : !loadedWorklog ? (
+                        <LoadError message="Could not load your hours." onRetry={refetchWorklog} />
                       ) : recentActivities.length === 0 ? (
                         <p className="text-sm text-muted-foreground">No hours logged yet.</p>
                       ) : (

@@ -10,8 +10,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Copy } from 'lucide-react';
 import { SkillPicker } from '@/components/common/SkillPicker';
+import { ROLES } from '@/config/permissions';
+import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useCreateUser } from '@/hooks/user/useCreateUser';
 import { useUpdateUser } from '@/hooks/user/useUpdateUser';
@@ -32,6 +41,11 @@ interface Credentials {
   password: string;
 }
 
+const ROLE_OPTIONS = [
+  { value: ROLES.VOLUNTEER as string, label: 'Volunteer' },
+  { value: ROLES.COORDINATOR as string, label: 'Coordinator' },
+];
+
 const emptyForm = {
   firstName: '',
   lastName: '',
@@ -48,10 +62,12 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
   onOpenChange,
 }) => {
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
   const [skills, setSkills] = useState<string[]>([]);
   const [formData, setFormData] = useState(emptyForm);
+  const [role, setRole] = useState<string>(ROLES.VOLUNTEER);
   // La contraseña inicial solo existe aquí: la API guarda su hash.
   const [credentials, setCredentials] = useState<Credentials | null>(null);
 
@@ -71,6 +87,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
         city: volunteer.city,
       });
       setSkills(volunteer.skills?.map((skill) => skill.id) ?? []);
+      setRole(volunteer.role ?? ROLES.VOLUNTEER);
     } else {
       setFormData(emptyForm);
       setSkills([]);
@@ -82,6 +99,16 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
     (e: React.ChangeEvent<HTMLInputElement>) =>
       setFormData((prev) => ({ ...prev, [field]: e.target.value }));
 
+  // La API no deja cambiar el correo ni el rol de la propia cuenta
+  const isOwnAccount = isEdit && volunteer?.id === currentUser?.id;
+  const changesEmail =
+    isEdit && formData.email.trim().toLowerCase() !== volunteer?.email.toLowerCase();
+  const changesRole = isEdit && role !== volunteer?.role;
+  // Un rol que la web no ofrece se conserva mientras no se elija otro
+  const roleOptions = ROLE_OPTIONS.some((option) => option.value === volunteer?.role)
+    ? ROLE_OPTIONS
+    : [...ROLE_OPTIONS, { value: volunteer?.role ?? role, label: volunteer?.role ?? role }];
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -91,7 +118,10 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
 
     try {
       if (isEdit && volunteer) {
-        await updateUser.mutateAsync({ id: volunteer.id, data });
+        await updateUser.mutateAsync({
+          id: volunteer.id,
+          data: { ...data, ...(changesEmail && { email }), ...(changesRole && { role }) },
+        });
         toast({
           title: 'Volunteer Updated Successfully',
           description: `${name} has been updated.`,
@@ -225,8 +255,7 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                   value={formData.email}
                   onChange={setField('email')}
                   required
-                  disabled={isEdit}
-                  className={isEdit ? 'bg-muted cursor-not-allowed' : ''}
+                  disabled={isOwnAccount}
                 />
               </div>
               <div className="space-y-2">
@@ -257,7 +286,37 @@ const AddVolunteerModal: React.FC<AddVolunteerModalProps> = ({
                   required
                 />
               </div>
+              {isEdit && (
+                <div className="space-y-2">
+                  <Label htmlFor="role">Role</Label>
+                  <Select value={role} onValueChange={setRole} disabled={isOwnAccount}>
+                    <SelectTrigger id="role">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {roleOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
+            {isOwnAccount && (
+              <p className="text-sm text-muted-foreground">
+                Another coordinator has to change the email or role of your account.
+              </p>
+            )}
+            {(changesEmail || changesRole) && (
+              <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+                {changesRole && role === ROLES.COORDINATOR &&
+                  'Coordinators can manage every volunteer, activity and resource. '}
+                {volunteer?.name} will have to sign in again
+                {changesEmail && ' with the new email'}.
+              </p>
+            )}
           </div>
 
           {/* Skills */}
