@@ -12,6 +12,7 @@ export const ENDPOINTS = {
   WORKLOG: '/worklog',
   SKILLS: '/skill',
   ACTIVITIES: '/activity',
+  PROJECTS: '/project',
   RESOURCE: '/document',
   NOTIFICATIONS: '/notification',
   USER_PREFERENCES: '/users/me/preferences',

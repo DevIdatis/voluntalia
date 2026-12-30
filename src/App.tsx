@@ -17,6 +17,8 @@ import { useLocaleSettings } from './i18n';
 const Profile = lazy(() => import('./pages/Profile'));
 const Volunteers = lazy(() => import('./pages/Volunteers'));
 const Activities = lazy(() => import('./pages/Activities'));
+const Projects = lazy(() => import('./pages/Projects'));
+const ProjectDetails = lazy(() => import('./pages/ProjectDetails'));
 const Hours = lazy(() => import('./pages/Hours'));
 const Resources = lazy(() => import('./pages/Resources'));
 const Notifications = lazy(() => import('./pages/Notifications'));
@@ -76,6 +78,26 @@ const App = () => {
                                 allowedRoles={ROUTE_PERMISSIONS.ACTIVITIES}
                               >
                                 <Activities />
+                              </ProtectedRoute>
+                            }
+                          />
+                          <Route
+                            path="/projects"
+                            element={
+                              <ProtectedRoute
+                                allowedRoles={ROUTE_PERMISSIONS.PROJECTS}
+                              >
+                                <Projects />
+                              </ProtectedRoute>
+                            }
+                          />
+                          <Route
+                            path="/projects/:id"
+                            element={
+                              <ProtectedRoute
+                                allowedRoles={ROUTE_PERMISSIONS.PROJECTS}
+                              >
+                                <ProjectDetails />
                               </ProtectedRoute>
                             }
                           />

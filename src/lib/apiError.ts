@@ -13,6 +13,9 @@ export const getApiErrorMessage = (error: unknown, fallback: string): string => 
   return typeof message === "string" && message ? translateApiMessage(message) : fallback;
 };
 
+/** Lo pedido no existe o no se puede ver. */
+export const isNotFound = (error: unknown): boolean => isAxiosError(error) && error.response?.status === 404;
+
 /** Código de error de la API, si lo envía (p. ej. INVALID_TOKEN). */
 export const getApiErrorCode = (error: unknown): string | undefined =>
   isAxiosError(error) ? error.response?.data?.code : undefined;

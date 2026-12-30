@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { Heart, Users, Clock, FileText, Menu, LogOut, Bell, Activity, Settings } from "lucide-react";
+import { Heart, Users, Clock, FileText, Menu, LogOut, Bell, Activity, FolderKanban, Settings } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { Logo } from "@/components/Logo";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { name: msg("Dashboard"), href: "/", icon: Heart, roles: ROUTE_PERMISSIONS.DASHBOARD },
   { name: msg("Volunteers"), href: "/volunteers", icon: Users, roles: ROUTE_PERMISSIONS.VOLUNTEERS },
   { name: msg("Activities"), href: "/activities", icon: Activity, roles: ROUTE_PERMISSIONS.ACTIVITIES },
+  { name: msg("Projects"), href: "/projects", icon: FolderKanban, roles: ROUTE_PERMISSIONS.PROJECTS },
   { name: msg("Hours"), href: "/hours", icon: Clock, roles: ROUTE_PERMISSIONS.HOURS },
   { name: msg("Resources"), href: "/resources", icon: FileText, roles: ROUTE_PERMISSIONS.RESOURCES },
   { name: msg("Notifications"), href: "/notifications", icon: Bell, roles: ROUTE_PERMISSIONS.NOTIFICATIONS },
@@ -113,8 +114,9 @@ export const Navigation = () => {
               aria-label={t("Profile")}
               title={t("Profile")}
             >
-              <Users className="h-4 w-4 mr-2" />
-              <span className="hidden xl:inline">{t("Profile")}</span>
+              <Users className="h-4 w-4 2xl:mr-2" />
+              {/* label: with all the menu items there is no room for it at xl */}
+              <span className="hidden 2xl:inline">{t("Profile")}</span>
             </Button>
             <Button 
               variant="ghost" 

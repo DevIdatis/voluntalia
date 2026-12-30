@@ -31,6 +31,12 @@ const FAQWidget = () => {
       answer: t("Visit the Hours page to view and manage volunteer time tracking. Each person logs their own hours, up to 40 per week and not for future weeks, and coordinators approve or reject them from the volunteer's profile.")
     },
     {
+      id: "projects",
+      roles: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
+      question: t("How do projects work?"),
+      answer: t("A project groups activities and people. Coordinators create them and choose a person in charge, who can edit the project, its participants and its activities. Volunteers see the projects they take part in.")
+    },
+    {
       id: "notifications",
       roles: [ROLES.COORDINATOR],
       question: t("How do I send notifications?"),

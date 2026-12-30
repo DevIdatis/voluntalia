@@ -365,6 +365,113 @@ describe("activities", () => {
   });
 });
 
+describe("projects", () => {
+  const list = (name: string) => screen.findByRole("list", { name });
+  const closeDialog = async () =>
+    user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Close" }));
+
+  it("creates one with a person in charge and opens it", async () => {
+    await signInAt("/projects", "ana@example.com");
+    await screen.findByText("Navidad solidaria");
+    await user.click(screen.getByRole("button", { name: "Create Project" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const save = dialog.getByRole("button", { name: "Create Project" });
+
+    await user.type(dialog.getByLabelText("Start Date"), "2026-06-01");
+    await user.type(dialog.getByLabelText("End Date"), "2026-05-01");
+    await user.click(save);
+    expect(dialog.getByText("Project name is required")).toBeTruthy();
+    expect(dialog.getByText("The end date cannot be before the start date")).toBeTruthy();
+    expect(api.sent("POST /project/create")).toEqual([]);
+
+    await user.type(dialog.getByLabelText("Project Name *"), "Navidad solidaria");
+    await user.clear(dialog.getByLabelText("End Date"));
+    await user.type(dialog.getByPlaceholderText("Search users by name..."), "l");
+    await user.click(await dialog.findByRole("option", { name: "Lucía Voluntaria" }));
+    await user.click(save);
+    expect(await screen.findByText("A project with this name already exists")).toBeTruthy();
+
+    await user.type(dialog.getByLabelText("Project Name *"), " 2");
+    await user.click(save);
+    await screen.findByRole("link", { name: "All projects" });
+    expect(await screen.findByRole("heading", { name: "Navidad solidaria 2" })).toBeTruthy();
+    expect(screen.getByText("In charge: Lucía Voluntaria")).toBeTruthy();
+    expect(api.sent("POST /project/create")[1]).toEqual({
+      name: "Navidad solidaria 2", description: null, status: "planned",
+      start_date: "2026-06-01", end_date: null, manager_id: "u2",
+    });
+  });
+
+  it("does not offer legal as the person in charge", async () => {
+    await signInAt("/projects", "ana@example.com");
+    await user.click(await screen.findByRole("button", { name: "Create Project" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByPlaceholderText("Search users by name..."), "elena");
+    await waitFor(() => expect(api.asked("/users").at(-1)?.name).toBe("elena"));
+    expect(await dialog.findByText("No people found.")).toBeTruthy();
+    expect(dialog.queryByRole("option")).toBeNull();
+  });
+
+  it("lets the person in charge manage people and activities, but not delete the project", async () => {
+    await signInAt("/projects", "lucia@example.com");
+    expect(screen.queryByText("Huerto urbano")).toBeNull();
+    await user.click(await screen.findByRole("link", { name: "Navidad solidaria" }));
+    await screen.findByText("Nobody takes part in this project yet.");
+    expect(screen.queryByRole("button", { name: "Delete Project" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Add Participant" }));
+    await user.click(await screen.findByRole("option", { name: "Ana Coordinadora" }));
+    await waitFor(() => expect(screen.queryByRole("option", { name: "Ana Coordinadora" })).toBeNull());
+    await closeDialog();
+    await user.click(await screen.findByRole("button", { name: "Add Activity" }));
+    await user.click(await screen.findByRole("option", { name: "Recogida de juguetes" }));
+    await screen.findByText("No activities found.");
+    await closeDialog();
+
+    expect(within(await list("Participants")).getByText("Ana Coordinadora")).toBeTruthy();
+    expect(within(await list("Activities")).getByText("Recogida de juguetes")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Remove Ana Coordinadora" }));
+    expect(await screen.findByText("Nobody takes part in this project yet.")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Edit Project" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.queryByText("Person in charge")).toBeNull();
+    await user.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.sent("PUT /project/p1")).toHaveLength(1));
+    expect(api.sent("PUT /project/p1")[0]).not.toHaveProperty("manager_id");
+  });
+
+  it("only shows the project to those who take part in it", async () => {
+    api.projects().find(({ id }) => id === "p2").volunteer_ids.push("u2");
+    await signInAt("/projects/p2", "lucia@example.com");
+    expect(await screen.findByRole("heading", { name: "Huerto urbano" })).toBeTruthy();
+    expect(within(await list("Participants")).getByText("Lucía Voluntaria")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Project|Participant|Activity|Remove/ })).toBeNull();
+    cleanup();
+
+    open("/projects/otro");
+    expect(await screen.findByText("This project does not exist or you do not take part in it.")).toBeTruthy();
+    expect(api.requests.filter(({ url }) => url === "/project/otro")).toHaveLength(1);
+  });
+
+  it("deletes one only after confirming", async () => {
+    await signInAt("/projects/p2", "ana@example.com");
+    await user.click(await screen.findByRole("button", { name: "Delete Project" }));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    expect(dialog.getByText(/Its activities and hours are kept/)).toBeTruthy();
+    await user.click(dialog.getByRole("button", { name: "Delete" }));
+    expect(await screen.findByRole("link", { name: "Navidad solidaria" })).toBeTruthy();
+    expect(window.location.pathname).toBe("/projects");
+    expect(screen.queryByText("Huerto urbano")).toBeNull();
+  });
+
+  it("keeps legal out", async () => {
+    await signInAt("/projects", "elena@example.com");
+    expect(await screen.findByText("You don't have permission to access this page.")).toBeTruthy();
+    expect(api.asked("/project")).toEqual([]);
+  });
+});
+
 describe("preferences", () => {
   const PATH = "/users/me/preferences";
 

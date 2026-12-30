@@ -1,4 +1,4 @@
-import { getLocale, getLocaleSettings, LocaleSettings } from '@/i18n';
+import { getLocale, getLocaleSettings, LocaleSettings, t } from '@/i18n';
 
 export type DateFormat = 'short' | 'medium' | 'long';
 
@@ -63,6 +63,14 @@ export function formatDate(
       return '-';
     }
   }
+}
+
+/** From one date to another; either may be missing. Undefined if both are. */
+export function formatPeriod(start: string | null, end: string | null): string | undefined {
+  if (start && end) return `${formatDate(start, { format: 'medium' })} – ${formatDate(end, { format: 'medium' })}`;
+  if (start) return t('From {date}', { date: formatDate(start, { format: 'medium' }) });
+  if (end) return t('Until {date}', { date: formatDate(end, { format: 'medium' }) });
+  return undefined;
 }
 
 /** Date and time, for moments such as when a notification was sent. */

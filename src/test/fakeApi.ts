@@ -43,6 +43,18 @@ interface FakeNotification {
   sender_name: string;
 }
 
+interface FakeProject {
+  id: string;
+  name: string;
+  description: string | null;
+  status: string;
+  start_date: string | null;
+  end_date: string | null;
+  manager_id: string | null;
+  volunteer_ids: string[];
+  activity_ids: string[];
+}
+
 interface Request {
   method: string;
   url: string;
@@ -90,6 +102,10 @@ export const createFakeApi = () => {
     { id: "d2", user_id: "u1", filename: "Convenio.pdf", description: "Con el ayuntamiento", restricted: true },
   ];
   const notifications: FakeNotification[] = [];
+  let projects: FakeProject[] = [
+    { id: "p1", name: "Navidad solidaria", description: "Juguetes y alimentos", status: "active", start_date: "2026-12-01", end_date: null, manager_id: "u2", volunteer_ids: [], activity_ids: [] },
+    { id: "p2", name: "Huerto urbano", description: null, status: "planned", start_date: null, end_date: null, manager_id: null, volunteer_ids: [], activity_ids: [] },
+  ];
   const requests: Request[] = [];
   /** Tokens aceptados y de quién son. Vaciarlo equivale a que caduquen. */
   const accessTokens = new Map<string, FakeUser>();
@@ -145,6 +161,73 @@ export const createFakeApi = () => {
     created_at: "2026-12-01T10:00:00.000Z",
   });
 
+  const person = (id: string) => {
+    const found = users.find((u) => u.id === id);
+    return found ? { id: found.id, name: found.name } : null;
+  };
+
+  const handleProject = ({ method, url, body, params }: Request, user: FakeUser): Reply => {
+    const isCoordinator = user.role === "COORDINATOR";
+    if (user.role === "LEGAL") return [403, { error: "Forbidden" }];
+    const canManage = (project: FakeProject) => isCoordinator || project.manager_id === user.id;
+    const canSee = (project: FakeProject) => canManage(project) || project.volunteer_ids.includes(user.id);
+    const publicProject = ({ manager_id, volunteer_ids, activity_ids, ...project }: FakeProject) => ({
+      ...project,
+      manager: manager_id && person(manager_id),
+      total_volunteers: volunteer_ids.length,
+      total_activities: activity_ids.length,
+      can_manage: isCoordinator || manager_id === user.id,
+      approved_hours: 3.5,
+      pending_hours: 1,
+    });
+
+    if (url === "/project") {
+      const found = projects.filter(
+        (item) =>
+          canSee(item) && includes(params.search, item.name) && (!params.status || item.status === params.status)
+      );
+      const { items, pagination } = paginate(found, params);
+      return [200, { projects: items.map(publicProject), pagination }];
+    }
+    if (url === "/project/create") {
+      if (!isCoordinator) return [403, { error: "Forbidden" }];
+      if (projects.some((item) => item.name === body.name)) {
+        return [409, { error: "A project with this name already exists" }];
+      }
+      const created = { ...body, id: `p${projects.length + 1}`, volunteer_ids: [], activity_ids: [] } as unknown as FakeProject;
+      projects = [created, ...projects];
+      return [201, { project: publicProject(created) }];
+    }
+
+    const [, , id, kind, target] = url.split("/");
+    const project = projects.find((item) => item.id === id);
+    if (!project || !canSee(project)) return [404, { error: "Project not found" }];
+    if (method === "GET" && !kind) return [200, { project: publicProject(project) }];
+    if ((method !== "GET" || target) && !canManage(project)) return [403, { error: "Forbidden" }];
+
+    if (!kind) {
+      if (method === "PUT") Object.assign(project, body);
+      else if (isCoordinator) projects = projects.filter((item) => item !== project);
+      else return [403, { error: "Forbidden" }];
+      return method === "PUT" ? [200, { project: publicProject(project) }] : [200, { ok: true }];
+    }
+
+    const key = kind === "volunteers" ? "volunteer_ids" : "activity_ids";
+    if (method === "POST") project[key] = [...project[key], String(body.volunteer_id ?? body.activity_id)];
+    if (method === "DELETE") project[key] = project[key].filter((item) => item !== target);
+    if (method !== "GET") return [200, { ok: true }];
+
+    const all =
+      kind === "volunteers"
+        ? users.filter((u) => u.is_active && u.role !== "LEGAL").map((u) => person(u.id))
+        : activities.map((item) => ({ ...item, name: item.title }));
+    const found = all.filter(
+      (item) => project[key].includes(item.id) === (target !== "available") && includes(params.search, item.name)
+    );
+    const { items, pagination } = paginate(found, params);
+    return [200, { [kind]: items, pagination }];
+  };
+
   const handle = ({ method, url, body, params }: Request, token: string): Reply => {
     const route = `${method} ${url}`;
 
@@ -197,6 +280,7 @@ export const createFakeApi = () => {
     if (route === "GET /activity/summary") {
       return [200, { summary: { total: activities.length, upcoming: activities.length } }];
     }
+    if (url.startsWith("/project")) return handleProject({ method, url, body, params }, user);
     if (route === "GET /notification") {
       const { items, pagination } = paginate(notifications.filter((item) => item.user_id === user.id), params);
       const unread = notifications.filter((item) => item.user_id === user.id && !item.is_read).length;
@@ -369,6 +453,7 @@ export const createFakeApi = () => {
     /** Datos guardados, para preparar una prueba. */
     worklog,
     notifications,
+    projects: () => projects,
     requests,
     accessTokens,
     refreshTokens,

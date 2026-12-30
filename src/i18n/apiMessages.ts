@@ -3,6 +3,12 @@ import { getLanguage } from ".";
 /** Mensajes de error de la API, que responde siempre en inglés. */
 const MESSAGES: Record<string, string> = {
   "Activity not found": "La actividad no existe",
+  "Project not found": "El proyecto no existe o no participas en él",
+  "Manager not found": "La persona responsable no existe, está desactivada o no puede tener proyectos",
+  "A project with this name already exists": "Ya existe un proyecto con ese nombre",
+  "The end date cannot be before the start date": "La fecha de fin no puede ser anterior a la de inicio",
+  "Only a coordinator can change who is in charge of a project": "Solo coordinación puede cambiar a la persona responsable",
+  "The activity already belongs to another project": "La actividad ya pertenece a otro proyecto",
   "Volunteer not found": "La persona no existe",
   "User not found": "El usuario no existe",
   "Skill not found": "La habilidad no existe",
