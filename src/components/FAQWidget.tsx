@@ -27,7 +27,7 @@ const FAQWidget = () => {
       id: "hours",
       roles: [ROLES.COORDINATOR, ROLES.VOLUNTEER],
       question: "How do I track volunteer hours?",
-      answer: "Visit the Hours page to view and manage volunteer time tracking. Each person logs their own hours, and coordinators approve or reject them from the volunteer's profile."
+      answer: "Visit the Hours page to view and manage volunteer time tracking. Each person logs their own hours, up to 40 per week and not for future weeks, and coordinators approve or reject them from the volunteer's profile."
     },
     {
       id: "notifications",

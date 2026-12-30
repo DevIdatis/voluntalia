@@ -12,6 +12,7 @@ import { StatsGrid } from "@/components/common/StatsGrid";
 import { SearchFilterBar } from "@/components/common/SearchFilterBar";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { formatDate } from "@/lib/formatDate";
+import { MAX_WEEKLY_HOURS } from "@/lib/weeklyHours";
 import { Spinner } from "@/components/Spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PendingHoursList } from "@/components/hours/PendingHoursList";
@@ -39,6 +40,8 @@ const MyHours: React.FC = () => {
     confirmDialog,
     form,
     editingEntry,
+    lastDay,
+    week,
     
     // Actions
     handleSubmitHours,
@@ -93,13 +96,20 @@ const MyHours: React.FC = () => {
                   </DialogHeader>
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="date">Week Start Date</Label>
+                      <Label htmlFor="date">Week</Label>
                       <Input
                         id="date"
                         type="date"
+                        max={lastDay}
                         value={form.formData.date}
                         onChange={(e) => form.updateField('date', e.target.value)}
+                        aria-describedby="date-help"
                       />
+                      <p id="date-help" className="text-sm text-muted-foreground">
+                        {week
+                          ? `Saved in the week of Monday, ${formatDate(week.start, { format: 'medium' })}`
+                          : 'Choose any day of the week'}
+                      </p>
                       {form.errors.date && (
                         <p className="text-sm text-destructive">{form.errors.date}</p>
                       )}
@@ -111,11 +121,16 @@ const MyHours: React.FC = () => {
                         type="number"
                         step="0.5"
                         min="0"
-                        max="168"
                         placeholder="e.g. 4.5"
                         value={form.formData.hours}
                         onChange={(e) => form.updateField('hours', e.target.value)}
+                        aria-describedby="hours-help"
                       />
+                      <p id="hours-help" className="text-sm text-muted-foreground">
+                        {week
+                          ? `Up to ${week.hoursLeft} available (limit: ${MAX_WEEKLY_HOURS} per week)`
+                          : `Limit: ${MAX_WEEKLY_HOURS} per week`}
+                      </p>
                       {form.errors.hours && (
                         <p className="text-sm text-destructive">{form.errors.hours}</p>
                       )}
@@ -186,7 +201,7 @@ const MyHours: React.FC = () => {
                   <div>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <Clock className="h-5 w-5 text-primary" />
-                      {entry.hours} {entry.hours === 1 ? 'hour' : 'hours'} - {formatDate(entry.weekStart, { format: 'medium' })}
+                      {entry.hours} {entry.hours === 1 ? 'hour' : 'hours'} - Week of {formatDate(entry.weekStart, { format: 'medium' })}
                     </CardTitle>
                     <CardDescription className="mt-1">
                       {entry.activity && `• ${entry.activity.title}`}

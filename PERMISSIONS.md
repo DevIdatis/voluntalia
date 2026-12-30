@@ -25,7 +25,7 @@ Gestiona los documentos reservados, que solo ven este rol y los coordinadores. N
 | **Change password** | `/change-password` | ✅ | ✅ | ✅ | Única página disponible hasta cambiar la contraseña inicial. Después se cambia desde Profile (y Settings) |
 | **Volunteers** | `/volunteers` | ✅ Ver/gestionar todos | ❌ Sin acceso | ❌ Sin acceso | Solo COORDINATOR. Puede cambiar el correo y el rol de los demás, no los suyos |
 | **Activities** | `/activities` | ✅ CRUD completo | ❌ Sin acceso | ❌ Sin acceso | Solo COORDINATOR puede crear/editar |
-| **Hours** | `/hours` | ✅ Sus horas y las pendientes de todos | ✅ Sus horas | ❌ Sin acceso | COORDINATOR aprueba o rechaza desde «To Review», el Dashboard o el perfil del voluntario |
+| **Hours** | `/hours` | ✅ Sus horas y las pendientes de todos | ✅ Sus horas | ❌ Sin acceso | COORDINATOR aprueba o rechaza desde «To Review», el Dashboard o el perfil del voluntario, también las suyas. Para todos: 40 h por semana, sin semanas futuras y solo en actividades asignadas |
 | **Resources** | `/resources` | ✅ Gestionar recursos | ✅ Ver y descargar los generales | ✅ Ver y descargar todos; subir reservados y borrar los suyos | Los reservados no aparecen para VOLUNTEER. Solo COORDINATOR decide cuáles lo son. Cada COORDINATOR ve el botón de borrar en los recursos que ha subido |
 | **Notifications** | `/notifications` | ✅ Enviar/recibir | ✅ Leer las suyas | ✅ Leer las suyas | Solo COORDINATOR puede enviar |
 | **Settings** | `/settings` | ✅ Su propia configuración | ✅ Su propia configuración | ✅ Su propia configuración | |

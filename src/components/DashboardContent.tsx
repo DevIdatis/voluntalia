@@ -174,7 +174,7 @@ const VolunteerContent = () => {
                         {entry.activity?.title || entry.notes}
                       </span>
                     </div>
-                    <p className="text-sm text-muted-foreground">{formatDate(entry.weekStart)}</p>
+                    <p className="text-sm text-muted-foreground">Week of {formatDate(entry.weekStart)}</p>
                   </div>
                   <p className="text-lg font-bold text-foreground">{entry.hours ?? 0}h</p>
                 </div>

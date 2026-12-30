@@ -7,6 +7,7 @@ import { formatFileSize, getInitials } from "./utils";
 import { isInRange, matchesVolunteerFilters, NO_ADVANCED_FILTERS } from "./volunteerFilters";
 import { ROUTE_PERMISSIONS } from "@/config/permissions";
 import { canAccessRoute } from "./permissions";
+import { getHoursLeft, weekEndOf, weekStartOf } from "./weeklyHours";
 import { getPersonalHours, getUpcoming } from "./personalStats";
 import { ActivityTask } from "@/types/activity";
 import { User } from "@/types/user";
@@ -112,6 +113,33 @@ describe("passwordSchema", () => {
     ["Ab1!", "nouppercase1!", "NOLOWERCASE1!", "NoNumber!", "NoSpecial1"].forEach((value) =>
       expect(passwordSchema.safeParse(value).success).toBe(false)
     );
+  });
+});
+
+describe("weekly hours", () => {
+  it("groups the days from Monday to Sunday", () => {
+    expect(["2026-12-28", "2026-12-30", "2027-01-03"].map(weekStartOf)).toEqual(Array(3).fill("2026-12-28"));
+    expect(weekEndOf("2026-12-28")).toBe("2027-01-03");
+    // Semanas con cambio de hora
+    expect(weekStartOf("2026-03-29")).toBe("2026-03-23");
+    expect(weekEndOf("2026-10-19")).toBe("2026-10-25");
+  });
+
+  it("subtracts the other entries of the week that are not rejected", () => {
+    const entry = (id: string, weekStart: string, hours: number, status: string) =>
+      ({ id, weekStart, hours, status }) as WorkLog;
+    const worklog = [
+      entry("a", "2026-12-07", 30, "approved"),
+      entry("b", "2026-12-07", 4.5, "pending"),
+      entry("c", "2026-12-07", 20, "rejected"),
+      entry("d", "2026-12-14", 60, "pending"),
+    ];
+    expect(getHoursLeft(worklog, "2026-12-13")).toBe(5.5);
+    expect(getHoursLeft(worklog, "2026-12-13", worklog[1])).toBe(10);
+    expect(getHoursLeft(worklog, "2026-12-13", worklog[2])).toBe(5.5);
+    expect(getHoursLeft(worklog, "2026-12-14")).toBe(0);
+    expect(getHoursLeft(worklog, "2026-12-14", worklog[3])).toBe(60);
+    expect(getHoursLeft(worklog, "2026-12-21", worklog[3])).toBe(40);
   });
 });
 

@@ -179,7 +179,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                       <div className="flex-1">
                         <div className="flex items-center space-x-2">
                           <span className="font-medium text-foreground">
-                            {entry.hours} {entry.hours === 1 ? 'hour' : 'hours'} - {formatDate(entry.weekStart)}
+                            {entry.hours} {entry.hours === 1 ? 'hour' : 'hours'} - Week of {formatDate(entry.weekStart)}
                           </span>
                           <Badge variant={statusVariant(entry.status)}>
                             {entry.status || 'pending'}

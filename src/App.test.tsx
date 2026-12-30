@@ -158,8 +158,8 @@ describe("hours", () => {
     expect(dialog.getByText("Description is required")).toBeTruthy();
     expect(api.sent("POST /worklog/create")).toEqual([]);
 
-    await user.clear(dialog.getByLabelText("Week Start Date"));
-    await user.type(dialog.getByLabelText("Week Start Date"), "2026-12-28");
+    await user.clear(dialog.getByLabelText("Week"));
+    await user.type(dialog.getByLabelText("Week"), "2026-12-23");
     await user.type(dialog.getByLabelText("Hours Worked"), "4.5");
     await user.type(dialog.getByLabelText("Description"), "Clasificar ropa");
     await user.click(dialog.getByRole("button", { name: "Log Hours" }));
@@ -167,8 +167,39 @@ describe("hours", () => {
     expect(await screen.findByText("Hours Logged")).toBeTruthy();
     expect(await screen.findByText("Clasificar ropa")).toBeTruthy();
     expect(api.sent("POST /worklog/create")).toEqual([
-      { week_start: "2026-12-28", hours: 4.5, notes: "Clasificar ropa", activity: null },
+      { week_start: "2026-12-21", hours: 4.5, notes: "Clasificar ropa", activity: null },
     ]);
+  });
+
+  it("explains the weekly limit and rejects future weeks", async () => {
+    await signInAt("/hours", "lucia@example.com");
+    await user.click(await screen.findByRole("button", { name: "Log Hours" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const week = dialog.getByLabelText("Week");
+    const hours = dialog.getByLabelText("Hours Worked");
+    const save = () => user.click(dialog.getByRole("button", { name: "Log Hours" }));
+    await user.type(dialog.getByLabelText("Description"), "Clasificar ropa");
+
+    // Esa semana ya tiene 6 horas pendientes
+    await user.clear(week);
+    await user.type(week, "2026-12-09");
+    await user.type(hours, "34.5");
+    await save();
+    expect(dialog.getByText(/exceed the 34 available/)).toBeTruthy();
+
+    await user.clear(week);
+    await user.type(week, "2099-01-05");
+    await save();
+    expect(dialog.getByText("Future weeks are not allowed")).toBeTruthy();
+    expect(api.sent("POST /worklog/create")).toEqual([]);
+
+    await user.clear(week);
+    await user.type(week, "2026-12-09");
+    await user.clear(hours);
+    await user.type(hours, "34");
+    await save();
+    expect(await screen.findByText("Hours Logged")).toBeTruthy();
+    expect(api.sent("POST /worklog/create")).toMatchObject([{ week_start: "2026-12-07", hours: 34 }]);
   });
 
   it.each([

@@ -12,6 +12,7 @@ import { useStats } from "@/hooks/common/useStats";
 import { useToast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { formatDate, todayISO } from "@/lib/formatDate";
+import { getHoursLeft, weekEndOf, weekStartOf } from "@/lib/weeklyHours";
 import { WorkLog, CreateWorkLogDTO } from "@/types/workLog";
 import { ActivityTask } from '@/types/activity';
 import { Clock, Award, Calendar } from "lucide-react";
@@ -23,7 +24,6 @@ interface HoursFormData {
   description: string;
 }
 
-const MAX_HOURS = 168; // horas de una semana, igual que en la API
 const SEARCH_FIELDS: (keyof WorkLog)[] = ["notes"];
 
 const initialFormData: HoursFormData = {
@@ -44,7 +44,14 @@ export const useHoursPage = () => {
   const deleteWorklog = useDeleteWorklog();
   const updateWorklog = useUpdateWorklog();
   
-  const activities: ActivityTask[] = user?.user.volunteerActivities ?? [];
+  const assigned: ActivityTask[] = user?.user.volunteerActivities ?? [];
+  // Al editar, la entrada conserva su actividad aunque ya no esté asignada
+  const ownActivity = editingEntry?.activity;
+  const activities =
+    ownActivity && !assigned.some((activity) => activity.id === ownActivity.id)
+      ? [...assigned, ownActivity]
+      : assigned;
+  const lastDay = weekEndOf(todayISO());
 
   // Search and filtering
   const searchAndFilter = useSearchAndFilter({
@@ -62,12 +69,19 @@ export const useHoursPage = () => {
     const errors: Record<string, string> = {};
     if (!data.date) {
       errors.date = "Date is required";
+    } else if (data.date > lastDay) {
+      errors.date = "Future weeks are not allowed";
     }
     const hours = Number(data.hours);
     if (!data.hours) {
       errors.hours = "Hours is required";
-    } else if (!(hours > 0 && hours <= MAX_HOURS)) {
-      errors.hours = `Hours must be between 0 and ${MAX_HOURS}`;
+    } else if (!(hours > 0)) {
+      errors.hours = "Hours must be greater than 0";
+    } else if (data.date) {
+      const left = getHoursLeft(worklog, data.date, editingEntry);
+      if (hours > left) {
+        errors.hours = `Hours cannot exceed the ${left} available that week`;
+      }
     }
     if (!data.description.trim()) {
       errors.description = "Description is required";
@@ -79,6 +93,11 @@ export const useHoursPage = () => {
     initialValues: initialFormData,
     validate: validateForm
   });
+
+  const week = form.formData.date && {
+    start: weekStartOf(form.formData.date),
+    hoursLeft: getHoursLeft(worklog, form.formData.date, editingEntry),
+  };
 
   // Stats configuration
   const totalHours = worklog.filter(e => e.status !== "rejected").reduce((sum, entry) => sum + (entry.hours || 0), 0);
@@ -132,7 +151,7 @@ export const useHoursPage = () => {
 
     try {
       const newWorkLog: CreateWorkLogDTO = {
-        weekStart: form.formData.date,
+        weekStart: weekStartOf(form.formData.date),
         hours: Number(form.formData.hours),
         notes: form.formData.description,
         activity: form.formData.activity
@@ -237,6 +256,8 @@ export const useHoursPage = () => {
     confirmDialog,
     form,
     editingEntry,
+    lastDay,
+    week,
     
     // Actions
     handleSubmitHours,

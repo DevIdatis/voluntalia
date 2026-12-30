@@ -44,7 +44,7 @@ export const PendingHoursList: React.FC<PendingHoursListProps> = ({ limit }) => 
                     {entry.user.name} - {hours}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {formatDate(entry.weekStart, { format: "medium" })}
+                    Week of {formatDate(entry.weekStart, { format: "medium" })}
                     {entry.activity && ` • ${entry.activity.title}`}
                   </p>
                   {entry.notes && (
