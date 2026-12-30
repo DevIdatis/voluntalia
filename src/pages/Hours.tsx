@@ -10,12 +10,13 @@ import { Input } from "@/components/ui/input";
 import { PageLayout } from "@/components/common/PageLayout";
 import { StatsGrid } from "@/components/common/StatsGrid";
 import { SearchFilterBar } from "@/components/common/SearchFilterBar";
+import { PageControls } from "@/components/common/PageControls";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { formatDate } from "@/lib/formatDate";
 import { MAX_WEEKLY_HOURS } from "@/lib/weeklyHours";
 import { Spinner } from "@/components/Spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PendingHoursList } from "@/components/hours/PendingHoursList";
+import { PENDING_PER_PAGE, PendingHoursList } from "@/components/hours/PendingHoursList";
 import { useAuth } from "@/contexts/AuthContext";
 import { isCoordinator } from "@/config/permissions";
 import { useHoursPage } from "@/hooks/pages/useHoursPage";
@@ -31,10 +32,15 @@ const MyHours: React.FC = () => {
     error,
     stats,
     filterOptions,
-    filteredEntries,
+    entries,
     
-    // Search and filter
-    searchAndFilter,
+    // Search, filter and pagination
+    searchTerm,
+    setSearchTerm,
+    status,
+    setStatus,
+    pagination,
+    setPage,
     
     // Modal and form
     logHoursModal,
@@ -62,7 +68,7 @@ const MyHours: React.FC = () => {
       </div>
     );
 
-  if (error) return <p className="text-destructive">{t("Error loading hours")}</p>;
+  const isFiltered = !!searchTerm || status !== 'all';
 
   return (
       <>
@@ -71,11 +77,11 @@ const MyHours: React.FC = () => {
 
         {/* Search and Filters */}
         <SearchFilterBar
-          searchTerm={searchAndFilter.searchTerm}
-          onSearchChange={searchAndFilter.setSearchTerm}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
           searchPlaceholder={t("Search hours by description or activity...")}
-          filterValue={searchAndFilter.filters.status}
-          onFilterChange={(value) => searchAndFilter.setCustomFilter('status', value)}
+          filterValue={status}
+          onFilterChange={setStatus}
           filterOptions={filterOptions}
           filterPlaceholder={t("All Status")}
           actions={
@@ -128,7 +134,7 @@ const MyHours: React.FC = () => {
                         aria-describedby="hours-help"
                       />
                       <p id="hours-help" className="text-sm text-muted-foreground">
-                        {week
+                        {week && week.hoursLeft !== undefined
                           ? t("Up to {left} available (limit: {limit} per week)", {
                               left: week.hoursLeft,
                               limit: MAX_WEEKLY_HOURS,
@@ -198,7 +204,7 @@ const MyHours: React.FC = () => {
 
         {/* Hours Entries */}
         <div className="space-y-4">
-          {filteredEntries.map((entry) => (
+          {entries.map((entry) => (
             <Card key={entry.id} className="shadow-card hover:shadow-hover transition-smooth">
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -253,18 +259,22 @@ const MyHours: React.FC = () => {
           ))}
         </div>
 
-        {filteredEntries.length === 0 && (
+        <PageControls pagination={pagination} onPageChange={setPage} />
+
+        {error && <p className="text-destructive">{t("Error loading hours")}</p>}
+
+        {!error && entries.length === 0 && (
           <Card className="shadow-card">
             <CardContent className="p-8 text-center">
               <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-lg font-medium mb-2">
-                {searchAndFilter.searchTerm || (searchAndFilter.filters.status ?? 'all') !== 'all' 
+                {isFiltered
                   ? t("No hours found")
                   : t("No hours logged yet")
                 }
               </p>
               <p className="text-muted-foreground">
-                {searchAndFilter.searchTerm || (searchAndFilter.filters.status ?? 'all') !== 'all'
+                {isFiltered
                   ? t("Try adjusting your search or filter criteria.")
                   : t("Start by logging your first volunteer hours!")
                 }
@@ -291,7 +301,7 @@ const Hours: React.FC = () => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const canReview = isCoordinator(user?.role);
-  const { data: pending } = usePendingWorkLogs(canReview);
+  const { data: pending } = usePendingWorkLogs({ page: 1, pageSize: PENDING_PER_PAGE }, canReview);
 
   return (
     <PageLayout
@@ -308,7 +318,7 @@ const Hours: React.FC = () => {
           <TabsList className="mb-6">
             <TabsTrigger value="mine">{t("My Hours")}</TabsTrigger>
             <TabsTrigger value="pending">
-              {pending ? t("To Review ({count})", { count: pending.length }) : t("To Review")}
+              {pending ? t("To Review ({count})", { count: pending.pagination.total }) : t("To Review")}
             </TabsTrigger>
           </TabsList>
           <TabsContent value="mine">

@@ -1,4 +1,5 @@
 import { ActivityTask } from "./activity";
+import { PageParams } from "./pagination";
 
 // Interface principal
 export interface WorkLog {
@@ -25,7 +26,24 @@ export interface CreateWorkLogDTO{
 
 export type UpdateWorkLogDTO = Partial<CreateWorkLogDTO>
 
+export interface WorkLogFilters extends PageParams {
+  search?: string;
+  status?: string;
+  /** Primero las últimas registradas (por defecto) o las de la semana más reciente. */
+  sort?: "created" | "week";
+}
 
-export interface WorkLogReponse{
-    worklog: WorkLog[];
+/** Las rechazadas no cuentan en el total ni en el mes. */
+export interface WorkLogSummary {
+  entries: number;
+  totalHours: number;
+  approvedHours: number;
+  pendingHours: number;
+  hoursThisMonth: number;
+}
+
+export interface WorkLogWeek {
+  weekStart: string;
+  /** Las que cuentan para el tope semanal. */
+  hours: number;
 }

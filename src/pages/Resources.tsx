@@ -12,8 +12,10 @@ import { Spinner } from "@/components/Spinner";
 import { useToast } from "@/hooks/use-toast";
 import { useResourceCategory } from "@/hooks/resource/category/useResourceCategory";
 import { useResourceType } from "@/hooks/resource/resource-type/userResourceType";
-import { useResource } from "@/hooks/resource/useResource";
-import { Resource } from "@/types/resource";
+import { PageControls } from "@/components/common/PageControls";
+import { useListState } from "@/hooks/common/useListState";
+import { useResource, useResourceSummary } from "@/hooks/resource/useResource";
+import { Resource, ResourceSummary } from "@/types/resource";
 import useDownloadResource from "@/hooks/resource/useDownloadResource";
 import { useDeleteResource } from "@/hooks/resource/useDeleteResource";
 import { useSetResourceRestricted } from "@/hooks/resource/useSetResourceRestricted";
@@ -26,6 +28,7 @@ import { getApiErrorMessage } from "@/lib/apiError";
 import { t, tCapitalized } from "@/i18n";
 
 const ALL = "all";
+const RESOURCES_PER_PAGE = 10;
 // Formatos que el navegador muestra sin ejecutar nada
 const PREVIEWABLE = ["application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain"];
 const PREVIEW_LIFETIME = 60 * 1000;
@@ -41,12 +44,22 @@ const parseTags = (tags: string | null): string[] => {
 
 const Resources = () => {
   const { toast } = useToast();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterBy, setFilterBy] = useState(ALL);
+  const { searchTerm, setSearchTerm, search, page, setPage } = useListState();
+  const [filterBy, setFilterByState] = useState(ALL);
+  const [tab, setTabState] = useState(ALL);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const { data: categories = [] } = useResourceCategory();
   const { data: types = [] } = useResourceType();
-  const { data: resources = [], isLoading, isError } = useResource();
+  const filters = { search, categoryId: filterBy === ALL ? undefined : filterBy };
+  const { data, isLoading, isError } = useResource({
+    ...filters,
+    resourceTypeId: tab === ALL ? undefined : tab,
+    page,
+    pageSize: RESOURCES_PER_PAGE,
+  });
+  const resources = data?.items ?? [];
+  const { data: summary } = useResourceSummary();
+  const { data: matching } = useResourceSummary(filters);
   const download = useDownloadResource();
   const confirmDialog = useConfirmDialog();
   const deleteResource = useDeleteResource();
@@ -133,23 +146,27 @@ const Resources = () => {
     });
   };
 
-  const search = searchTerm.trim().toLowerCase();
-  const filteredResources = resources.filter((resource) => {
-    const texts = [resource.filename, resource.description ?? "", ...parseTags(resource.tags)];
-    const matchesSearch = texts.some((text) => text.toLowerCase().includes(search));
-    return matchesSearch && (filterBy === ALL || resource.categoryId === filterBy);
-  });
+  const setFilterBy = (value: string) => {
+    setFilterByState(value);
+    setPage(1);
+  };
+  const setTab = (value: string) => {
+    setTabState(value);
+    setPage(1);
+  };
 
   const typeNameOf = (resource: Resource) => types.find((t) => t.id === resource.resourceTypeId)?.name;
-  const countByType = (name: string) => resources.filter((r) => typeNameOf(r) === name).length;
-  const totalDownloads = resources.reduce((sum, r) => sum + r.downloads, 0);
+  const countOf = (figures: ResourceSummary, typeId: string | undefined) =>
+    figures.byType.find((group) => group.resourceTypeId === typeId)?.total ?? 0;
+  const countByType = (name: string) =>
+    summary ? countOf(summary, types.find((type) => type.name === name)?.id) : "—";
 
   const tabs = [
-    { value: ALL, label: t("All"), items: filteredResources },
+    { value: ALL, label: t("All"), count: matching?.total },
     ...types.map((type) => ({
-      value: type.name,
+      value: type.id,
       label: tCapitalized(type.name),
-      items: filteredResources.filter((r) => r.resourceTypeId === type.id),
+      count: matching && countOf(matching, type.id),
     })),
   ];
 
@@ -169,7 +186,7 @@ const Resources = () => {
               <div className="flex items-center">
                 <FileText className="h-8 w-8 text-primary" />
                 <div className="ml-4">
-                  <p className="text-2xl font-bold text-foreground">{resources.length}</p>
+                  <p className="text-2xl font-bold text-foreground">{summary?.total ?? "—"}</p>
                   <p className="text-sm text-muted-foreground">{t("Total Resources")}</p>
                 </div>
               </div>
@@ -180,7 +197,7 @@ const Resources = () => {
               <div className="flex items-center">
                 <Download className="h-8 w-8 text-soft-green" />
                 <div className="ml-4">
-                  <p className="text-2xl font-bold text-foreground">{totalDownloads}</p>
+                  <p className="text-2xl font-bold text-foreground">{summary?.downloads ?? "—"}</p>
                   <p className="text-sm text-muted-foreground">{t("Total Downloads")}</p>
                 </div>
               </div>
@@ -256,42 +273,41 @@ const Resources = () => {
         ) : isError ? (
           <p className="text-center text-destructive py-8">{t("Error loading resources")}</p>
         ) : (
-          <Tabs defaultValue={ALL} className="space-y-6">
+          <Tabs value={tab} onValueChange={setTab} className="space-y-6">
             <TabsList className="flex h-auto w-full flex-wrap">
-              {tabs.map((tab) => (
-                <TabsTrigger key={tab.value} value={tab.value} className="flex-1">
-                  {tab.label} ({tab.items.length})
+              {tabs.map(({ value, label, count }) => (
+                <TabsTrigger key={value} value={value} className="flex-1">
+                  {label} ({count ?? "—"})
                 </TabsTrigger>
               ))}
             </TabsList>
 
-            {tabs.map((tab) => (
-              <TabsContent key={tab.value} value={tab.value}>
-                {tab.items.length === 0 ? (
-                  <p className="text-center text-muted-foreground py-8">{t("No resources found")}</p>
-                ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {tab.items.map((resource) => (
-                      <ResourceCard
-                        key={resource.id}
-                        resource={resource}
-                        tags={parseTags(resource.tags)}
-                        typeName={typeNameOf(resource)}
-                        categoryName={categories.find((c) => c.id === resource.categoryId)?.name}
-                        canPreview={PREVIEWABLE.includes(resource.mimetype)}
-                        canDelete={canDelete(resource)}
-                        canRestrict={canManage}
-                        isDownloading={download.isPending && download.variables?.id === resource.id}
-                        onPreview={() => handlePreview(resource)}
-                        onDownload={() => download.mutate(resource)}
-                        onDelete={() => handleDelete(resource)}
-                        onToggleRestricted={() => handleToggleRestricted(resource)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </TabsContent>
-            ))}
+            <TabsContent value={tab}>
+              {resources.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">{t("No resources found")}</p>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {resources.map((resource) => (
+                    <ResourceCard
+                      key={resource.id}
+                      resource={resource}
+                      tags={parseTags(resource.tags)}
+                      typeName={typeNameOf(resource)}
+                      categoryName={categories.find((c) => c.id === resource.categoryId)?.name}
+                      canPreview={PREVIEWABLE.includes(resource.mimetype)}
+                      canDelete={canDelete(resource)}
+                      canRestrict={canManage}
+                      isDownloading={download.isPending && download.variables?.id === resource.id}
+                      onPreview={() => handlePreview(resource)}
+                      onDownload={() => download.mutate(resource)}
+                      onDelete={() => handleDelete(resource)}
+                      onToggleRestricted={() => handleToggleRestricted(resource)}
+                    />
+                  ))}
+                </div>
+              )}
+              <PageControls pagination={data?.pagination} onPageChange={setPage} />
+            </TabsContent>
           </Tabs>
         )}
       </main>

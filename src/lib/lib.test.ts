@@ -4,13 +4,13 @@ import { getApiErrorCode, getApiErrorMessage } from "./apiError";
 import { formatDate, todayISO } from "./formatDate";
 import { generatePassword, passwordSchema } from "./password";
 import { formatFileSize, getInitials } from "./utils";
-import { isInRange, matchesVolunteerFilters, NO_ADVANCED_FILTERS } from "./volunteerFilters";
+import { NO_ADVANCED_FILTERS, toUserFilters } from "./volunteerFilters";
 import { ROUTE_PERMISSIONS } from "@/config/permissions";
 import { canAccessRoute } from "./permissions";
 import { getHoursLeft, weekEndOf, weekStartOf } from "./weeklyHours";
-import { getPersonalHours, getUpcoming } from "./personalStats";
+import { getVisiblePages } from "./pages";
+import { getUpcoming } from "./personalStats";
 import { ActivityTask } from "@/types/activity";
-import { User } from "@/types/user";
 import { WorkLog } from "@/types/workLog";
 
 // El idioma automático es el del navegador; en Node, el del equipo que ejecuta las pruebas
@@ -71,33 +71,39 @@ describe("generatePassword", () => {
 });
 
 describe("volunteer filters", () => {
-  const volunteer = {
-    role: "VOLUNTEER",
-    isActive: true,
-    totalWorkHours: 250,
-    volunteerActivities: [],
-    createdAt: "2026-10-15T10:00:00Z",
-  } as User;
   const now = new Date(2026, 11, 28);
-  const matches = (status: string, filters = {}) =>
-    matchesVolunteerFilters(volunteer, status, { ...NO_ADVANCED_FILTERS, ...filters }, now);
+  // Sin los que no se envían
+  const sent = (status: string, filters = {}) =>
+    JSON.parse(JSON.stringify(toUserFilters(status, { ...NO_ADVANCED_FILTERS, ...filters }, now)));
 
-  it("assigns every amount to a single range", () => {
-    const ranges = ["0-50", "50-100", "100-200", "200-"];
-    [0, 50, 50.5, 100, 200, 201].forEach((hours) => {
-      expect(ranges.filter((range) => isInRange(hours, range))).toHaveLength(1);
-    });
+  it("sends nothing when everything is shown", () => {
+    expect(sent("all")).toEqual({});
   });
 
-  it("applies each filter", () => {
-    expect(matches("all")).toBe(true);
-    expect(matches("active")).toBe(true);
-    expect(matches("inactive")).toBe(false);
-    expect(matches("all", { role: "COORDINATOR" })).toBe(false);
-    expect(matches("all", { hours: "200-" })).toBe(true);
-    expect(matches("all", { events: "10-20" })).toBe(false);
-    expect(matches("all", { joined: "recent" })).toBe(true);
-    expect(matches("all", { joined: "2025" })).toBe(false);
+  it("sends each filter as the API expects it", () => {
+    expect(sent("inactive", { role: "LEGAL" })).toEqual({ status: "inactive", role: "LEGAL" });
+    // El mínimo queda fuera, salvo el 0
+    expect(sent("all", { hours: "0-50" })).toEqual({ hoursUpTo: 50 });
+    expect(sent("all", { hours: "50-100" })).toEqual({ hoursOver: 50, hoursUpTo: 100 });
+    expect(sent("all", { events: "20-" })).toEqual({ eventsOver: 20 });
+  });
+
+  it("uses the days of the person, not those of the server", () => {
+    expect(sent("all", { joined: "recent" })).toEqual({ joinedFrom: new Date(2026, 8, 28).toISOString() });
+    expect(sent("all", { joined: "2025" })).toEqual({
+      joinedFrom: new Date(2025, 0, 1).toISOString(),
+      joinedBefore: new Date(2026, 0, 1).toISOString(),
+    });
+  });
+});
+
+describe("visible pages", () => {
+  it("shows the ends and those around the current one", () => {
+    expect(getVisiblePages(1, 1)).toEqual([1]);
+    expect(getVisiblePages(2, 3)).toEqual([1, 2, 3]);
+    expect(getVisiblePages(1, 9)).toEqual([1, 2, null, 9]);
+    expect(getVisiblePages(5, 9)).toEqual([1, null, 4, 5, 6, null, 9]);
+    expect(getVisiblePages(9, 9)).toEqual([1, null, 8, 9]);
   });
 });
 
@@ -128,39 +134,20 @@ describe("weekly hours", () => {
     expect(weekEndOf("2026-10-19")).toBe("2026-10-25");
   });
 
-  it("subtracts the other entries of the week that are not rejected", () => {
-    const entry = (id: string, weekStart: string, hours: number, status: string) =>
-      ({ id, weekStart, hours, status }) as WorkLog;
-    const worklog = [
-      entry("a", "2026-12-07", 30, "approved"),
-      entry("b", "2026-12-07", 4.5, "pending"),
-      entry("c", "2026-12-07", 20, "rejected"),
-      entry("d", "2026-12-14", 60, "pending"),
-    ];
-    expect(getHoursLeft(worklog, "2026-12-13")).toBe(5.5);
-    expect(getHoursLeft(worklog, "2026-12-13", worklog[1])).toBe(10);
-    expect(getHoursLeft(worklog, "2026-12-13", worklog[2])).toBe(5.5);
-    expect(getHoursLeft(worklog, "2026-12-14")).toBe(0);
-    expect(getHoursLeft(worklog, "2026-12-14", worklog[3])).toBe(60);
-    expect(getHoursLeft(worklog, "2026-12-21", worklog[3])).toBe(40);
+  it("subtracts the hours of the week, but not those of the entry being edited", () => {
+    const editing = (weekStart: string, hours: number, status: string) =>
+      ({ weekStart, hours, status }) as WorkLog;
+    expect(getHoursLeft(34.5, "2026-12-13")).toBe(5.5);
+    expect(getHoursLeft(34.5, "2026-12-13", editing("2026-12-07", 4.5, "pending"))).toBe(10);
+    expect(getHoursLeft(34.5, "2026-12-13", editing("2026-12-07", 20, "rejected"))).toBe(5.5);
+    // Una semana antigua que ya supera el tope
+    expect(getHoursLeft(60, "2026-12-14")).toBe(0);
+    expect(getHoursLeft(60, "2026-12-14", editing("2026-12-14", 60, "pending"))).toBe(60);
+    expect(getHoursLeft(0, "2026-12-21", editing("2026-12-14", 60, "pending"))).toBe(40);
   });
 });
 
 describe("personal stats", () => {
-  it("adds up the hours of the month without the rejected ones", () => {
-    const entry = (weekStart: string, hours: number, status: string) =>
-      ({ weekStart, hours, status }) as WorkLog;
-    const worklog = [
-      entry("2026-12-01", 2.25, "approved"),
-      entry("2026-12-28", 1.5, "pending"),
-      entry("2026-12-07", 12, "rejected"),
-      entry("2026-11-30", 5, "pending"),
-      entry("2025-12-01", 7, "approved"),
-    ];
-    expect(getPersonalHours(worklog, "2026-12-30")).toEqual({ thisMonth: 3.8, pending: 6.5 });
-    expect(getPersonalHours([], "2026-12-30")).toEqual({ thisMonth: 0, pending: 0 });
-  });
-
   it("lists the activities from today on, the nearest first", () => {
     const dates = ["2027-02-01", "2026-12-29", null, "2026-12-30"];
     const activities = dates.map((date) => ({ date }) as ActivityTask);

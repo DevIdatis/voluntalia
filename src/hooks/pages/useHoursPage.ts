@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { useWorkLog } from "@/hooks/workLog/useWorkLog";
+import { useWorkLog, useWorkLogSummary, useWorkLogWeek } from "@/hooks/workLog/useWorkLog";
 import { useCreateWorkLog } from "@/hooks/workLog/useCreateWorkLog";
 import { useDeleteWorklog } from "@/hooks/workLog/useDeleteWorkLog";
 import { useUpdateWorklog } from "@/hooks/workLog/useUpdateWorkLog";
 import { useCurrentUser } from "@/hooks/user/useCurrentUser";
-import { useSearchAndFilter } from "@/hooks/common/useSearchAndFilter";
+import { useListState } from "@/hooks/common/useListState";
 import { useModal } from "@/hooks/common/useModal";
 import { useFormData } from "@/hooks/common/useFormData";
 import { useConfirmDialog } from "@/hooks/common/useConfirmDialog";
-import { useStats } from "@/hooks/common/useStats";
 import { useToast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { formatDate, todayISO } from "@/lib/formatDate";
@@ -25,7 +24,7 @@ interface HoursFormData {
   description: string;
 }
 
-const SEARCH_FIELDS: (keyof WorkLog)[] = ["notes"];
+const ENTRIES_PER_PAGE = 10;
 
 const initialFormData: HoursFormData = {
   date: "",
@@ -39,7 +38,15 @@ export const useHoursPage = () => {
   const [editingEntry, setEditingEntry] = useState<WorkLog | null>(null);
   
   // Data hooks
-  const { data: worklog = [], isLoading, error } = useWorkLog();
+  const { searchTerm, setSearchTerm, search, page, setPage } = useListState();
+  const [status, setStatusState] = useState("all");
+  const { data, isLoading, error } = useWorkLog({
+    search,
+    status: status === "all" ? undefined : status,
+    page,
+    pageSize: ENTRIES_PER_PAGE,
+  });
+  const { data: summary } = useWorkLogSummary();
   const createWorkLogMutation = useCreateWorkLog();
   const { data: user } = useCurrentUser();
   const deleteWorklog = useDeleteWorklog();
@@ -54,12 +61,10 @@ export const useHoursPage = () => {
       : assigned;
   const lastDay = weekEndOf(todayISO());
 
-  // Search and filtering
-  const searchAndFilter = useSearchAndFilter({
-    data: worklog,
-    searchFields: SEARCH_FIELDS,
-    itemsPerPage: 10
-  });
+  const setStatus = (value: string) => {
+    setStatusState(value);
+    setPage(1);
+  };
 
   // Modal
   const logHoursModal = useModal();
@@ -79,9 +84,9 @@ export const useHoursPage = () => {
     } else if (!(hours > 0)) {
       errors.hours = t("Hours must be greater than 0");
     } else if (data.date) {
-      const left = getHoursLeft(worklog, data.date, editingEntry);
-      if (hours > left) {
-        errors.hours = t("Hours cannot exceed the {name} available that week", { name: left });
+      // Si aún no se sabe cuántas quedan, decide la API
+      if (hours > hoursLeft) {
+        errors.hours = t("Hours cannot exceed the {name} available that week", { name: hoursLeft });
       }
     }
     if (!data.description.trim()) {
@@ -95,48 +100,41 @@ export const useHoursPage = () => {
     validate: validateForm
   });
 
-  const week = form.formData.date && {
-    start: weekStartOf(form.formData.date),
-    hoursLeft: getHoursLeft(worklog, form.formData.date, editingEntry),
-  };
+  const { date } = form.formData;
+  const { data: loggedWeek } = useWorkLogWeek(date);
+  const hoursLeft = loggedWeek && getHoursLeft(loggedWeek.hours, date, editingEntry);
+  const week = date && { start: weekStartOf(date), hoursLeft };
 
-  // Stats configuration
-  const totalHours = worklog.filter(e => e.status !== "rejected").reduce((sum, entry) => sum + (entry.hours || 0), 0);
-  const approvedHours = worklog.filter(e => e.status === "approved").reduce((sum, entry) => sum + (entry.hours || 0), 0);
-  const pendingHours = worklog.filter(e => e.status === "pending").reduce((sum, entry) => sum + (entry.hours || 0), 0);
-
-  const statsConfig = [
+  const stats = [
     {
       key: 'total',
       label: t("Total Hours"),
-      calculate: () => totalHours,
+      value: summary?.totalHours ?? '—',
       icon: Clock,
       color: 'text-primary'
     },
     {
       key: 'approved',
       label: t("Approved Hours"),
-      calculate: () => approvedHours,
+      value: summary?.approvedHours ?? '—',
       icon: Award,
       color: 'text-soft-green'
     },
     {
       key: 'pending',
       label: t("Pending Hours"),
-      calculate: () => pendingHours,
+      value: summary?.pendingHours ?? '—',
       icon: Clock,
       color: 'text-warm-accent'
     },
     {
       key: 'entries',
       label: t("Total Entries"),
-      calculate: (data: WorkLog[]) => data.length,
+      value: summary?.entries ?? '—',
       icon: Calendar,
       color: 'text-destructive'
     }
   ];
-
-  const { stats } = useStats(worklog, statsConfig);
 
   // Filter options
   const filterOptions = [
@@ -232,30 +230,22 @@ export const useHoursPage = () => {
     });
   };
 
-  // Custom filter function for status
-  const filteredEntries = worklog.filter(entry => {
-    const search = searchAndFilter.searchTerm.toLowerCase();
-    const matchesSearch = [entry.notes, entry.activity?.title, entry.activity?.description]
-      .some(text => (text ?? "").toLowerCase().includes(search));
-
-    const statusFilter = searchAndFilter.filters.status ?? "all";
-    const matchesFilter = statusFilter === "all" || entry.status === statusFilter;
-    
-    return matchesSearch && matchesFilter;
-  });
-
   return {
     // Data
-    worklog,
+    entries: data?.items ?? [],
     activities,
     isLoading,
     error,
     stats,
     filterOptions,
-    filteredEntries,
     
-    // Search and filter
-    searchAndFilter,
+    // Search, filter and pagination
+    searchTerm,
+    setSearchTerm,
+    status,
+    setStatus,
+    pagination: data?.pagination,
+    setPage,
     
     // Modal and form
     logHoursModal,

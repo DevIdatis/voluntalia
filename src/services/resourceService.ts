@@ -1,11 +1,25 @@
 import api from "@/api/axios";
 import { ENDPOINTS } from "@/api/endpoints";
-import { CreateResourceWithFileDTO, Resource, ResourceCategory, ResourceType } from "@/types/resource";
+import { getPage } from "@/api/getPage";
+import { snakeifyKeys } from "@/lib/caseUtils";
+import {
+  CreateResourceWithFileDTO,
+  Resource,
+  ResourceCategory,
+  ResourceFilters,
+  ResourceSummary,
+  ResourceType,
+} from "@/types/resource";
 
-export const getFiles = async (): Promise<Resource[]> => {
-  const response = await api.get<{ documents: Resource[] }>(ENDPOINTS.RESOURCE);
-  return response.data.documents || [];
-}
+export const getFiles = (filters: ResourceFilters) =>
+  getPage<Resource>(ENDPOINTS.RESOURCE, "documents", filters);
+
+export const getFileSummary = async (filters: ResourceFilters): Promise<ResourceSummary> => {
+  const response = await api.get<{ summary: ResourceSummary }>(`${ENDPOINTS.RESOURCE}/summary`, {
+    params: snakeifyKeys(filters),
+  });
+  return response.data.summary;
+};
 
 export const uploadResourceWithFile = async (
   dto: CreateResourceWithFileDTO,

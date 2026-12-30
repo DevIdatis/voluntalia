@@ -22,14 +22,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useActivitiesPage } from '@/hooks/pages/useActivitiesPage';
 import { formatDate, todayISO } from '@/lib/formatDate';
 import { ManageSkillsModal } from '@/components/modals/ManageSkillsModal';
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/components/ui/pagination';
+import { PageControls } from '@/components/common/PageControls';
 import { t } from '@/i18n';
 
 export default function Activities() {
@@ -39,17 +32,13 @@ export default function Activities() {
     isLoading,
     error,
     stats,
-    data: activities,
+    activities,
 
-    // Search and filter
-    searchAndFilter,
-
-    // Pagination
-    totalItems,
-    totalPages,
-    currentPage,
-    startIndex,
-    setCurrentPage,
+    // Search and pagination
+    searchTerm,
+    setSearchTerm,
+    pagination,
+    setPage,
 
     // Modals
     createModal,
@@ -83,8 +72,8 @@ export default function Activities() {
 
       {/* Search and Filter */}
       <SearchFilterBar
-        searchTerm={searchAndFilter.searchTerm}
-        onSearchChange={searchAndFilter.setSearchTerm}
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
         searchPlaceholder={t("Search activities...")}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -122,10 +111,10 @@ export default function Activities() {
             <p className="text-center text-destructive py-8">
               {t("Error loading activities")}
             </p>
-          ) : searchAndFilter.filteredData.length === 0 ? (
+          ) : activities.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-muted-foreground">
-                {searchAndFilter.searchTerm
+                {searchTerm
                   ? t("No activities found matching your search.")
                   : t("No activities available.")}
               </p>
@@ -210,47 +199,7 @@ export default function Activities() {
       </Card>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="mt-8 flex justify-center">
-          <Pagination>
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setCurrentPage(Math.max(1, currentPage - 1));
-                  }}
-                />
-              </PaginationItem>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <PaginationItem key={page}>
-                  <PaginationLink
-                    href="#"
-                    isActive={page === currentPage}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setCurrentPage(page);
-                    }}
-                  >
-                    {page}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
-              <PaginationItem>
-                <PaginationNext
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setCurrentPage(Math.min(totalPages, currentPage + 1));
-                  }}
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        </div>
-      )}
-
+      <PageControls pagination={pagination} onPageChange={setPage} />
 
       {/* Create Activity Modal */}
       <FormModal

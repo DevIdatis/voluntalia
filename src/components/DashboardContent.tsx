@@ -11,7 +11,7 @@ import { useWorkLog } from "@/hooks/workLog/useWorkLog";
 import { useResource } from "@/hooks/resource/useResource";
 import { useAuth } from "@/contexts/AuthContext";
 import { isLegal, isVolunteer } from "@/config/permissions";
-import { formatDate } from "@/lib/formatDate";
+import { formatDate, todayISO } from "@/lib/formatDate";
 import { getUpcoming } from "@/lib/personalStats";
 import { ActivityTask } from "@/types/activity";
 import { t, tData, tNumber } from "@/i18n";
@@ -89,14 +89,14 @@ const QuickActions: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
 /** Toda la organización: próximas actividades y horas por revisar. */
 const CoordinatorContent = () => {
-  const { data, isError, refetch } = useActivities();
+  const { data, isError, refetch } = useActivities({ upcomingFrom: todayISO(), pageSize: PREVIEW_ITEMS });
 
   return (
     <>
       <UpcomingActivities
         description={t("The next activities of the organization")}
         emptyText={t("No upcoming activities scheduled.")}
-        activities={data && getUpcoming(data).slice(0, PREVIEW_ITEMS)}
+        activities={data?.items}
         isError={isError}
         onRetry={refetch}
       />
@@ -123,11 +123,8 @@ const CoordinatorContent = () => {
 /** Solo lo propio: las actividades asignadas y las últimas horas. */
 const VolunteerContent = () => {
   const profile = useCurrentUser();
-  const { data: worklog, isError, refetch } = useWorkLog();
-
-  const recentWorklog = [...(worklog ?? [])]
-    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
-    .slice(0, PREVIEW_ITEMS);
+  const { data, isError, refetch } = useWorkLog({ sort: "week", pageSize: PREVIEW_ITEMS });
+  const recentWorklog = data?.items;
 
   return (
     <>
@@ -147,7 +144,7 @@ const VolunteerContent = () => {
           <CardDescription>{t("Your latest logged volunteer hours")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {!worklog ? (
+          {!recentWorklog ? (
             isError ? (
               <LoadError message={t("Could not load your hours.")} onRetry={refetch} />
             ) : (
@@ -195,8 +192,8 @@ const VolunteerContent = () => {
 
 /** Los últimos documentos reservados, que la API ya da del más reciente al más antiguo. */
 const LegalContent = () => {
-  const { data, isError, refetch } = useResource();
-  const recent = data?.filter((resource) => resource.restricted).slice(0, PREVIEW_ITEMS);
+  const { data, isError, refetch } = useResource({ restricted: true, pageSize: PREVIEW_ITEMS });
+  const recent = data?.items;
 
   return (
     <Card className="shadow-card hover:shadow-hover transition-smooth lg:col-span-2">

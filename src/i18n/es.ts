@@ -46,6 +46,7 @@ export const es = {
   "Go to previous page": "Ir a la página anterior",
   "Go to next page": "Ir a la página siguiente",
   "More pages": "Más páginas",
+  "Pagination": "Paginación",
   "Please try again.": "Inténtalo de nuevo.",
   "Remove {name}": "Quitar {name}",
   "Edit {name}": "Editar {name}",

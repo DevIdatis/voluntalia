@@ -1,11 +1,15 @@
 import api from "@/api/axios";
 import { ENDPOINTS } from "@/api/endpoints";
-import { AppNotification, SendNotificationDTO } from "@/types/notification";
+import { AppNotification, NotificationPage, SendNotificationDTO } from "@/types/notification";
+import { PageInfo, PageParams } from "@/types/pagination";
+import { snakeifyKeys } from "@/lib/caseUtils";
 
-// El interceptor de axios ya convierte a/desde camelCase.
-export const getNotifications = async (): Promise<AppNotification[]> => {
-  const response = await api.get(ENDPOINTS.NOTIFICATIONS);
-  return response.data?.data ?? [];
+export const getNotifications = async (params: PageParams): Promise<NotificationPage> => {
+  const { data } = await api.get<{ data: AppNotification[]; pagination: PageInfo; unread: number }>(
+    ENDPOINTS.NOTIFICATIONS,
+    { params: snakeifyKeys(params) }
+  );
+  return { items: data.data, pagination: data.pagination, unread: data.unread };
 };
 
 export const sendNotification = async (data: SendNotificationDTO): Promise<void> => {

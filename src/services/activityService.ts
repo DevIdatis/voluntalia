@@ -1,12 +1,14 @@
 import api from '@/api/axios';
 import { ENDPOINTS } from '@/api/endpoints';
-import { ActivityTask, SaveActivityDTO } from '@/types/activity';
+import { getPage } from '@/api/getPage';
+import { ActivityFilters, ActivitySummary, ActivityTask, SaveActivityDTO } from '@/types/activity';
 
-export const getActivities = async (): Promise<ActivityTask[]> => {
-  const response = await api.get<{ activities: ActivityTask[] }>(
-    ENDPOINTS.ACTIVITIES
-  );
-  return response.data.activities;
+export const getActivities = (filters: ActivityFilters) =>
+  getPage<ActivityTask>(ENDPOINTS.ACTIVITIES, 'activities', filters);
+
+export const getActivitySummary = async (): Promise<ActivitySummary> => {
+  const response = await api.get<{ summary: ActivitySummary }>(`${ENDPOINTS.ACTIVITIES}/summary`);
+  return response.data.summary;
 };
 
 export const createActivity = async (

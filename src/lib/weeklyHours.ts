@@ -18,15 +18,14 @@ export const weekStartOf = (date: string): string =>
 export const weekEndOf = (date: string): string => shiftDays(weekStartOf(date), 6);
 
 /**
- * Horas que admite una entrada en la semana de `date`. Las rechazadas no cuentan.
+ * Horas que admite una entrada en la semana de `date`, en la que ya hay `used` según la API.
  * Una entrada que ya contaba puede conservar sus horas aunque la semana supere el tope.
  */
-export const getHoursLeft = (worklog: WorkLog[], date: string, editing?: WorkLog | null): number => {
-  const week = weekStartOf(date);
-  const used = worklog
-    .filter((e) => e.id !== editing?.id && e.status !== "rejected" && weekStartOf(e.weekStart) === week)
-    .reduce((sum, e) => sum + (e.hours || 0), 0);
-  const left = Math.max(0, Math.round((MAX_WEEKLY_HOURS - used) * 100) / 100);
-  const keeps = editing && editing.status !== "rejected" && weekStartOf(editing.weekStart) === week;
-  return keeps ? Math.max(left, editing.hours) : left;
+export const getHoursLeft = (used: number, date: string, editing?: WorkLog | null): number => {
+  const counted =
+    editing && editing.status !== "rejected" && weekStartOf(editing.weekStart) === weekStartOf(date)
+      ? editing.hours
+      : 0;
+  const left = Math.round((MAX_WEEKLY_HOURS - used + counted) * 100) / 100;
+  return Math.max(0, left, counted);
 };

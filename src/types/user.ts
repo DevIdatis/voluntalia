@@ -1,5 +1,6 @@
 import { ActivityTask } from './activity';
 import { Skill } from './skill';
+import { PageParams } from './pagination';
 
 export interface User {
   id: string;
@@ -39,6 +40,26 @@ export interface UpdateUserDTO {
   role?: string;
 }
 
-export interface UserResponse {
-  users: User[];
+export interface UserFilters extends PageParams {
+  /** En el nombre, el correo y las habilidades. */
+  search?: string;
+  /** Solo en el nombre. */
+  name?: string;
+  status?: string;
+  role?: string;
+  // Los rangos excluyen el mínimo e incluyen el máximo
+  hoursOver?: number;
+  hoursUpTo?: number;
+  eventsOver?: number;
+  eventsUpTo?: number;
+  joinedFrom?: string;
+  joinedBefore?: string;
+}
+
+/** Cifras de los voluntarios, y años en los que se ha unido alguien, del más reciente al más antiguo. */
+export interface UserSummary {
+  total: number;
+  active: number;
+  newThisMonth: number;
+  joinYears: number[];
 }

@@ -418,3 +418,117 @@ describe("preferences", () => {
     await waitFor(() => expect(api.sent(`PUT ${PATH}`)).toEqual([{ email_notifications: false }]));
   });
 });
+
+describe("long lists", () => {
+  const addHours = (count: number) =>
+    api.worklog.push(
+      ...Array.from({ length: count }, (_, i) => ({
+        id: `x${i + 1}`,
+        user_id: "u2",
+        week_start: "2026-11-02",
+        hours: 1,
+        notes: `Turno ${i + 1}.`,
+        status: "approved",
+        activity: null,
+      }))
+    );
+
+  it("asks for each page and goes back to the first one when searching", async () => {
+    addHours(24);
+    await signInAt("/hours", "lucia@example.com");
+    expect(await screen.findByText("Turno 9.")).toBeTruthy();
+    expect(screen.queryByText("Turno 10.")).toBeNull();
+    // Las cifras son de todas las páginas
+    expect(screen.getByText("Total Hours").parentElement.textContent).toBe("30Total Hours");
+
+    await user.click(screen.getByRole("link", { name: "3" }));
+    expect(await screen.findByText("Turno 24.")).toBeTruthy();
+    expect(screen.queryByText("Turno 9.")).toBeNull();
+    expect(screen.getByRole("link", { name: "3" }).getAttribute("aria-current")).toBe("page");
+
+    await user.type(screen.getByPlaceholderText(/Search hours/), "turno 1.");
+    await waitFor(() => expect(screen.queryByRole("navigation", { name: "Pagination" })).toBeNull());
+    expect(screen.getByText("Turno 1.")).toBeTruthy();
+    expect(screen.queryByText("Turno 2.")).toBeNull();
+
+    const searches = api.asked("/worklog/me").map((params) => params.search).filter(Boolean);
+    expect(searches).toEqual(["turno 1."]);
+    expect(api.asked("/worklog/me").at(-1)).toMatchObject({ page: 1, page_size: 10 });
+  });
+
+  it("does not stay on a page that no longer exists", async () => {
+    addHours(10);
+    await signInAt("/hours", "lucia@example.com");
+    await user.click(await screen.findByRole("link", { name: "2" }));
+    await screen.findByText("Turno 10.");
+
+    api.worklog.pop();
+    await user.click(screen.getByRole("button", { name: "Log Hours" }));
+    api.worklog.pop();
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.clear(dialog.getByLabelText("Week"));
+    await user.type(dialog.getByLabelText("Week"), "2026-12-23");
+    await user.type(dialog.getByLabelText("Hours Worked"), "1");
+    await user.type(dialog.getByLabelText("Description"), "Nueva");
+    await user.click(dialog.getByRole("button", { name: "Log Hours" }));
+    expect(await screen.findByText("Nueva")).toBeTruthy();
+    expect(screen.getByText("Turno 1.")).toBeTruthy();
+  });
+
+  it("filters people on the server and can clear the filters", async () => {
+    await signInAt("/volunteers", "ana@example.com");
+    await user.type(await screen.findByPlaceholderText(/Search volunteers/), "voluntari");
+    expect(await screen.findByText(/of 3 users/)).toBeTruthy();
+    await user.click(screen.getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: "Inactive" }));
+    expect(await screen.findByText(/of 1 users/)).toBeTruthy();
+    expect(api.asked("/users").at(-1)).toMatchObject({ search: "voluntari", status: "inactive", page: 1 });
+
+    await user.click(screen.getByRole("button", { name: "Clear Filters" }));
+    expect(await screen.findByText(/of 5 users/)).toBeTruthy();
+  });
+
+  it("counts the unread notifications of every page", async () => {
+    api.notifications.push(
+      ...Array.from({ length: 12 }, (_, i) => ({
+        id: `n${i + 1}`,
+        user_id: "u2",
+        message: `Aviso ${i + 1}.`,
+        is_read: i === 0,
+        created_at: "2026-12-01T10:00:00.000Z",
+        sender_name: "Ana Coordinadora",
+      }))
+    );
+    await signInAt("/notifications", "lucia@example.com");
+    expect(await screen.findByText(/11 unread/)).toBeTruthy();
+    expect(screen.queryByText("Aviso 11.")).toBeNull();
+    await user.click(screen.getByRole("link", { name: "Go to next page" }));
+    expect(await screen.findByText("Aviso 11.")).toBeTruthy();
+    expect(screen.queryByText("Aviso 10.")).toBeNull();
+  });
+
+  it("sends a notification to the people found by name", async () => {
+    await signInAt("/notifications", "ana@example.com");
+    await user.click(await screen.findByRole("button", { name: "Create Notification" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByLabelText("Message *"), "Hola");
+    await user.click(dialog.getByLabelText("Recipients"));
+    await user.click(await screen.findByRole("option", { name: "Specific Users" }));
+
+    const search = dialog.getByPlaceholderText("Search users by name...");
+    // El tercero que coincide está desactivado
+    await user.type(search, "voluntari");
+    expect(await dialog.findByRole("button", { name: /Nuevo Voluntario/ })).toBeTruthy();
+    expect(dialog.queryByRole("button", { name: /Antiguo/ })).toBeNull();
+    await user.click(dialog.getByRole("button", { name: /Lucía Voluntaria/ }));
+    await user.type(search, "nadie");
+    expect(await dialog.findByText("No users found")).toBeTruthy();
+    // Sigue elegida aunque ya no salga en la búsqueda
+    expect(dialog.getByText("Lucía Voluntaria")).toBeTruthy();
+
+    await user.click(dialog.getByRole("button", { name: "Send Notification" }));
+    await waitFor(() =>
+      expect(api.sent("POST /notification/send")).toEqual([{ message: "Hola", receiver_id: "u2" }])
+    );
+  });
+});

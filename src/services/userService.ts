@@ -1,11 +1,14 @@
 import api from '@/api/axios';
 import { ENDPOINTS } from '@/api/endpoints';
-import { CreateUserDTO, UpdateUserDTO, User } from '@/types/user';
+import { getPage } from '@/api/getPage';
+import { CreateUserDTO, UpdateUserDTO, User, UserFilters, UserSummary } from '@/types/user';
 
 // El interceptor de axios ya convierte a/desde camelCase.
-export const getUsers = async (): Promise<User[]> => {
-  const response = await api.get(ENDPOINTS.USERS);
-  return response.data?.users ?? [];
+export const getUsers = (filters: UserFilters) => getPage<User>(ENDPOINTS.USERS, 'users', filters);
+
+export const getUserSummary = async (): Promise<UserSummary> => {
+  const response = await api.get<{ summary: UserSummary }>(`${ENDPOINTS.USERS}/summary`);
+  return response.data.summary;
 };
 
 export const getCurrentUser = async (): Promise<{ user: User }> => {

@@ -1,4 +1,4 @@
-import { User } from "@/types/user";
+import { UserFilters } from "@/types/user";
 
 export interface AdvancedFilterValues {
   role: string;
@@ -14,30 +14,40 @@ export const NO_ADVANCED_FILTERS: AdvancedFilterValues = {
   joined: "all",
 };
 
-/** `range` es "min-max" o "min-". Excluye el mínimo salvo si es 0: "50-100" es más de 50. */
-export const isInRange = (amount: number, range: string): boolean => {
-  if (range === "all") return true;
-  const [min, max] = range.split("-").map((limit) => (limit ? Number(limit) : Infinity));
-  return (min === 0 || amount > min) && amount <= max;
+/** `range` es "min-max" o "min-". La API excluye el mínimo, así que 0 no se envía: "0-50" incluye el 0. */
+const parseRange = (range: string): { over?: number; upTo?: number } => {
+  if (range === "all") return {};
+  const [min, max] = range.split("-").map(Number);
+  return { over: min || undefined, upTo: max || undefined };
 };
 
-const hasJoined = (createdAt: string, period: string, now: Date): boolean => {
-  if (period === "all") return true;
-  const joined = new Date(createdAt);
+const parsePeriod = (period: string, now: Date): Pick<UserFilters, "joinedFrom" | "joinedBefore"> => {
+  if (period === "all") return {};
   if (period === "recent") {
-    return joined >= new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+    return { joinedFrom: new Date(now.getFullYear(), now.getMonth() - 3, now.getDate()).toISOString() };
   }
-  return joined.getFullYear() === Number(period);
+  const year = Number(period);
+  return {
+    joinedFrom: new Date(year, 0, 1).toISOString(),
+    joinedBefore: new Date(year + 1, 0, 1).toISOString(),
+  };
 };
 
-export const matchesVolunteerFilters = (
-  volunteer: User,
+/** Lo elegido en la pantalla de voluntarios, como lo pide la API. */
+export const toUserFilters = (
   status: string,
   filters: AdvancedFilterValues,
   now = new Date()
-): boolean =>
-  (status === "all" || volunteer.isActive === (status === "active")) &&
-  (filters.role === "all" || volunteer.role === filters.role) &&
-  isInRange(volunteer.totalWorkHours ?? 0, filters.hours) &&
-  isInRange(volunteer.volunteerActivities?.length ?? 0, filters.events) &&
-  hasJoined(volunteer.createdAt, filters.joined, now);
+): UserFilters => {
+  const hours = parseRange(filters.hours);
+  const events = parseRange(filters.events);
+  return {
+    status: status === "all" ? undefined : status,
+    role: filters.role === "all" ? undefined : filters.role,
+    hoursOver: hours.over,
+    hoursUpTo: hours.upTo,
+    eventsOver: events.over,
+    eventsUpTo: events.upTo,
+    ...parsePeriod(filters.joined, now),
+  };
+};

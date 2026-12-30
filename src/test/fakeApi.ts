@@ -1,5 +1,6 @@
 import { AxiosError, InternalAxiosRequestConfig } from "axios";
 import api from "@/api/axios";
+import { weekStartOf } from "@/lib/weeklyHours";
 
 /**
  * API en memoria con las rutas que usan las pruebas de flujos. Responde como la real:
@@ -33,15 +34,42 @@ interface FakeDocument {
   restricted: boolean;
 }
 
+interface FakeNotification {
+  id: string;
+  user_id: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+  sender_name: string;
+}
+
 interface Request {
   method: string;
   url: string;
   body: Record<string, unknown> | undefined;
+  /** Filtros y página de un listado. */
+  params: Record<string, unknown>;
 }
 
 type Reply = [status: number, data: unknown];
 
 const NOT_FOUND: Reply = [404, { error: "Not found" }];
+
+/** Como la API: 20 por página si no se pide otra cosa, y la última si la pedida no existe. */
+const paginate = <T>(list: T[], params: Request["params"]) => {
+  const page_size = Number(params.page_size ?? 20);
+  const total_pages = Math.max(1, Math.ceil(list.length / page_size));
+  const page = Math.min(Number(params.page ?? 1), total_pages);
+  return {
+    items: list.slice((page - 1) * page_size, page * page_size),
+    pagination: { page, page_size, total: list.length, total_pages },
+  };
+};
+
+const includes = (search: unknown, ...texts: string[]) =>
+  !search || texts.some((text) => text.toLowerCase().includes(String(search).toLowerCase()));
+
+const sumHours = (entries: FakeEntry[]) => entries.reduce((sum, entry) => sum + entry.hours, 0);
 
 export const createFakeApi = () => {
   const users: FakeUser[] = [
@@ -61,6 +89,7 @@ export const createFakeApi = () => {
     { id: "d1", user_id: "u1", filename: "Manual.pdf", description: "Para todos", restricted: false },
     { id: "d2", user_id: "u1", filename: "Convenio.pdf", description: "Con el ayuntamiento", restricted: true },
   ];
+  const notifications: FakeNotification[] = [];
   const requests: Request[] = [];
   /** Tokens aceptados y de quién son. Vaciarlo equivale a que caduquen. */
   const accessTokens = new Map<string, FakeUser>();
@@ -85,6 +114,24 @@ export const createFakeApi = () => {
 
   const publicEntry = ({ user_id: _userId, ...entry }: FakeEntry) => entry;
 
+  const hoursSummary = (userId: string) => {
+    const own = worklog.filter((entry) => entry.user_id === userId);
+    const withStatus = (status: string) => sumHours(own.filter((entry) => entry.status === status));
+    return {
+      entries: own.length,
+      total_hours: withStatus("approved") + withStatus("pending"),
+      approved_hours: withStatus("approved"),
+      pending_hours: withStatus("pending"),
+      hours_this_month: 0,
+    };
+  };
+
+  const visibleDocuments = (user: FakeUser, search: unknown) =>
+    documents.filter(
+      (item) =>
+        (!item.restricted || user.role !== "VOLUNTEER") && includes(search, item.filename, item.description)
+    );
+
   const publicDocument = (document: FakeDocument) => ({
     ...document,
     mimetype: "application/pdf",
@@ -98,7 +145,7 @@ export const createFakeApi = () => {
     created_at: "2026-12-01T10:00:00.000Z",
   });
 
-  const handle = ({ method, url, body }: Request, token: string): Reply => {
+  const handle = ({ method, url, body, params }: Request, token: string): Reply => {
     const route = `${method} ${url}`;
 
     if (route === "POST /auth/login") {
@@ -139,13 +186,36 @@ export const createFakeApi = () => {
       preferences[user.id] = { ...defaults, ...preferences[user.id], ...body };
       return [200, { preferences: preferences[user.id] }];
     }
-    if (route === "GET /activity") return [200, { activities }];
-    if (route === "GET /notification") return [200, { data: [] }];
+    if (route === "GET /activity") {
+      const from = String(params.upcoming_from ?? "");
+      const found = activities.filter(
+        (item) => includes(params.search, item.title, item.description) && item.date >= from
+      );
+      const { items, pagination } = paginate(found, params);
+      return [200, { activities: items, pagination }];
+    }
+    if (route === "GET /activity/summary") {
+      return [200, { summary: { total: activities.length, upcoming: activities.length } }];
+    }
+    if (route === "GET /notification") {
+      const { items, pagination } = paginate(notifications.filter((item) => item.user_id === user.id), params);
+      const unread = notifications.filter((item) => item.user_id === user.id && !item.is_read).length;
+      return [200, { data: items, pagination, unread }];
+    }
     if (route === "GET /document/categories") return [200, { categories: [{ id: "c1", name: "Legal" }] }];
     if (route === "GET /document/types") return [200, { types: [{ id: "t1", name: "document" }] }];
     if (route === "GET /document") {
-      const visible = documents.filter((item) => !item.restricted || user.role !== "VOLUNTEER");
-      return [200, { documents: visible.map(publicDocument) }];
+      const found = visibleDocuments(user, params.search).filter(
+        (item) => params.restricted === undefined || item.restricted === params.restricted
+      );
+      const { items, pagination } = paginate(found, params);
+      return [200, { documents: items.map(publicDocument), pagination }];
+    }
+    if (route === "GET /document/summary") {
+      const found = visibleDocuments(user, params.search);
+      const restricted = found.filter((item) => item.restricted).length;
+      const by_type = [{ resource_type_id: "t1", total: found.length }];
+      return [200, { summary: { total: found.length, restricted, downloads: 0, by_type } }];
     }
     if (method === "POST" && url.startsWith("/document/upload") && user.role !== "VOLUNTEER") {
       if (user.role === "LEGAL" && body.restricted === "false") {
@@ -162,7 +232,24 @@ export const createFakeApi = () => {
       return [201, { document: publicDocument(document) }];
     }
     if (route === "GET /worklog/me") {
-      return [200, { worklog: worklog.filter((entry) => entry.user_id === user.id).map(publicEntry) }];
+      const found = worklog.filter(
+        (entry) =>
+          entry.user_id === user.id &&
+          includes(params.search, entry.notes) &&
+          (!params.status || entry.status === params.status)
+      );
+      const { items, pagination } = paginate(found, params);
+      return [200, { worklog: items.map(publicEntry), pagination }];
+    }
+    if (route === "GET /worklog/me/summary") {
+      return [200, { summary: hoursSummary(user.id) }];
+    }
+    if (route === "GET /worklog/me/week") {
+      const week_start = weekStartOf(String(params.date));
+      const counted = worklog.filter(
+        (entry) => entry.user_id === user.id && entry.status !== "rejected" && entry.week_start === week_start
+      );
+      return [200, { week: { week_start, hours: sumHours(counted) } }];
     }
     if (route === "POST /worklog/create") {
       const entry = {
@@ -198,11 +285,28 @@ export const createFakeApi = () => {
       return [201, { user: publicUser(created) }];
     }
     if (route === "GET /skill") return [200, { skills: [] }];
-    if (route === "GET /users") return [200, { users: users.map(publicUser) }];
+    if (route === "GET /users") {
+      const found = users.filter(
+        (u) =>
+          includes(params.search, u.name, u.email) &&
+          includes(params.name, u.name) &&
+          (!params.role || u.role === params.role) &&
+          (!params.status || u.is_active === (params.status === "active"))
+      );
+      const { items, pagination } = paginate(found, params);
+      return [200, { users: items.map(publicUser), pagination }];
+    }
+    if (route === "GET /users/summary") {
+      const volunteers = users.filter((u) => u.role === "VOLUNTEER");
+      const active = volunteers.filter((u) => u.is_active).length;
+      return [200, { summary: { total: volunteers.length, active, new_this_month: 0, join_years: [2025] } }];
+    }
+    if (route === "POST /notification/send") return [201, { ok: true }];
     if (route === "GET /worklog/pending") {
-      const pending = worklog.filter((entry) => entry.status === "pending");
+      const pending = paginate(worklog.filter((entry) => entry.status === "pending"), params);
       return [200, {
-        worklog: pending.map((entry) => ({
+        pagination: pending.pagination,
+        worklog: pending.items.map((entry) => ({
           ...publicEntry(entry),
           user: { id: entry.user_id, name: users.find((u) => u.id === entry.user_id).name },
         })),
@@ -251,6 +355,7 @@ export const createFakeApi = () => {
         config.data instanceof FormData
           ? Object.fromEntries(config.data.entries())
           : config.data && JSON.parse(config.data),
+      params: config.params ?? {},
     };
     requests.push(request);
     const token = String(config.headers.Authorization ?? "").replace("Bearer ", "");
@@ -261,9 +366,15 @@ export const createFakeApi = () => {
   };
 
   return {
+    /** Datos guardados, para preparar una prueba. */
+    worklog,
+    notifications,
     requests,
     accessTokens,
     refreshTokens,
+    /** Parámetros con los que se ha pedido un listado. */
+    asked: (url: string) =>
+      requests.filter((r) => r.method === "GET" && r.url === url).map((r) => r.params),
     /** Cuerpos enviados a una ruta, p. ej. sent("POST /worklog/create"). */
     sent: (route: string) =>
       requests.filter((r) => `${r.method} ${r.url}` === route).map((r) => r.body),

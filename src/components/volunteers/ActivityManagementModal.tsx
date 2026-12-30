@@ -12,6 +12,7 @@ interface ActivityManagementModalProps {
   isOpen: boolean;
   onClose: () => void;
   volunteer: User | null;
+  /** Las que coinciden con la búsqueda y no tiene asignadas. */
   activities: ActivityTask[];
   searchActivity: string;
   onSearchActivityChange: (value: string) => void;
@@ -31,14 +32,14 @@ export const ActivityManagementModal: React.FC<ActivityManagementModalProps> = (
 }) => {
   if (!volunteer) return null;
 
+  // La que se acaba de asignar sigue en la lista hasta que llega la nueva
   const availableActivities = activities.filter(a =>
-    a.title.toLowerCase().includes(searchActivity.toLowerCase()) &&
     !volunteer.volunteerActivities?.some(va => va.id === a.id)
   );
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("Activities for {name}", { name: volunteer.name })}</DialogTitle>
         </DialogHeader>
@@ -70,7 +71,7 @@ export const ActivityManagementModal: React.FC<ActivityManagementModalProps> = (
 
           <div>
             <Label>{t("Assign new activity")}</Label>
-            <Command className="rounded-lg border shadow-sm">
+            <Command shouldFilter={false} className="rounded-lg border shadow-sm">
               <CommandInput
                 placeholder={t("Search activity…")}
                 value={searchActivity}
@@ -79,13 +80,10 @@ export const ActivityManagementModal: React.FC<ActivityManagementModalProps> = (
               <CommandList label={t("Activities")}>
                 <CommandEmpty>{t("No activities found.")}</CommandEmpty>
                 <CommandGroup>
-                  {availableActivities
-                    .slice(0, 5)
-                    .map(activity => (
+                  {availableActivities.map(activity => (
                       <CommandItem
                         key={activity.id}
                         value={activity.id}
-                        keywords={[activity.title]}
                         onSelect={() => onAssignActivity(volunteer.id, activity.id)}
                       >
                         {activity.title}

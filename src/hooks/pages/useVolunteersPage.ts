@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { useUsers } from '@/hooks/user/useUsers';
+import { useState } from 'react';
+import { useUsers, useUserSummary } from '@/hooks/user/useUsers';
 import { useActivities } from '@/hooks/activity/useActivities';
 import {
   useAssignActivity,
@@ -7,23 +7,21 @@ import {
 } from '@/hooks/activity/useAssignActivity';
 import { useToggleUserStatus } from '@/hooks/user/useToggleUserStatus';
 import { useToast } from '@/hooks/use-toast';
-import { useSearchAndFilter } from '@/hooks/common/useSearchAndFilter';
+import { useListState, useSearchParam } from '@/hooks/common/useListState';
 import { useModal } from '@/hooks/common/useModal';
-import { useStats } from '@/hooks/common/useStats';
 import { useDashboardStats } from '@/hooks/dashboard/useDashboardStats';
 import { getApiErrorMessage } from '@/lib/apiError';
 import {
   AdvancedFilterValues,
-  matchesVolunteerFilters,
   NO_ADVANCED_FILTERS,
+  toUserFilters,
 } from '@/lib/volunteerFilters';
-import { isVolunteer } from '@/config/permissions';
 import { User } from '@/types/user';
 import { Users, Award, Clock } from 'lucide-react';
 import { t } from '@/i18n';
 
 const VOLUNTEERS_PER_PAGE = 6;
-const SEARCH_FIELDS: (keyof User)[] = ['name', 'email', 'skills'];
+const ACTIVITY_OPTIONS = 5;
 
 export const useVolunteersPage = () => {
   const { toast } = useToast();
@@ -32,9 +30,18 @@ export const useVolunteersPage = () => {
   const [advancedFilters, setAdvancedFiltersState] = useState(NO_ADVANCED_FILTERS);
   const [volunteerToToggle, setVolunteerToToggle] = useState<User | null>(null);
 
+  const { searchTerm, setSearchTerm, search, page, setPage } = useListState();
+  const [status, setStatusState] = useState('all');
+
   // Data fetching
-  const { data: users = [], isLoading, error } = useUsers();
-  const { data: activities = [] } = useActivities();
+  const { data, isLoading, error } = useUsers({
+    search,
+    ...toUserFilters(status, advancedFilters),
+    page,
+    pageSize: VOLUNTEERS_PER_PAGE,
+  });
+  const volunteers = data?.items ?? [];
+  const { data: summary } = useUserSummary();
   const { data: dashboardStats } = useDashboardStats();
 
   // Mutations
@@ -42,110 +49,65 @@ export const useVolunteersPage = () => {
   const unassignActivityMutation = useUnassignActivity();
   const toggleUserStatusMutation = useToggleUserStatus();
 
-  // Search and filter functionality
-  const {
-    searchTerm,
-    filters,
-    currentPage: selectedPage,
-    filteredData: filteredVolunteers,
-    setSearchTerm,
-    setMainFilter,
-    setCurrentPage,
-    resetSearch,
-  } = useSearchAndFilter({
-    data: users,
-    searchFields: SEARCH_FIELDS,
-    defaultFilter: 'all',
-    itemsPerPage: VOLUNTEERS_PER_PAGE,
-  });
+  const setStatus = (value: string) => {
+    setStatusState(value);
+    setPage(1);
+  };
 
   const setAdvancedFilters = (filters: AdvancedFilterValues) => {
     setAdvancedFiltersState(filters);
-    setCurrentPage(1);
+    setPage(1);
   };
-
-  // Further filter volunteers based on status and advanced filters
-  const finalFilteredVolunteers = useMemo(
-    () =>
-      filteredVolunteers.filter((volunteer) =>
-        matchesVolunteerFilters(volunteer, filters.main, advancedFilters)
-      ),
-    [filteredVolunteers, filters.main, advancedFilters]
-  );
-
-  const joinYears = useMemo(
-    () =>
-      [...new Set(users.map((u) => new Date(u.createdAt).getFullYear()))].sort(
-        (a, b) => b - a
-      ),
-    [users]
-  );
-
-  // Recalculate pagination for final filtered data
-  const finalTotalItems = finalFilteredVolunteers.length;
-  const finalTotalPages = Math.ceil(finalTotalItems / VOLUNTEERS_PER_PAGE);
-  const currentPage = Math.min(selectedPage, Math.max(1, finalTotalPages));
-  const startIndex = (currentPage - 1) * VOLUNTEERS_PER_PAGE;
-  const finalPaginatedVolunteers = finalFilteredVolunteers.slice(
-    startIndex,
-    startIndex + VOLUNTEERS_PER_PAGE
-  );
 
   // Modal management
   const addVolunteerModal = useModal<User>();
   const viewProfileModal = useModal<User>();
   const activityModal = useModal<User>();
+  const { data: unassigned } = useActivities(
+    {
+      search: useSearchParam(searchActivity),
+      unassignedTo: activityModal.data?.id,
+      pageSize: ACTIVITY_OPTIONS,
+    },
+    activityModal.isOpen
+  );
+  const activities = unassigned?.items ?? [];
 
-  // Stats configuration
-  const statsConfig = [
+  // La lista incluye a todos los usuarios; las cifras, solo a los voluntarios
+  const stats = [
     {
       key: 'total',
       label: t("Total Volunteers"),
       icon: Users,
-      calculate: (data: User[]) => data.length,
+      value: summary?.total ?? '—',
       color: 'text-primary',
     },
     {
       key: 'active',
       label: t("Active Volunteers"),
       icon: Award,
-      calculate: (data: User[]) =>
-        data.filter((u) => u.isActive === true).length,
+      value: summary?.active ?? '—',
       color: 'text-soft-green',
     },
     {
       key: 'hours',
       label: t("Hours This Month"),
       icon: Clock,
-      calculate: () => dashboardStats?.hoursThisMonth ?? '—',
+      value: dashboardStats?.hoursThisMonth ?? '—',
       color: 'text-warm-accent',
     },
     {
       key: 'new',
       label: t("New This Month"),
       icon: Users,
-      calculate: (data: User[]) => {
-        const now = new Date();
-        return data.filter((u) => {
-          if (!u.createdAt) return false;
-          const created = new Date(u.createdAt);
-          return created.getFullYear() === now.getFullYear() && created.getMonth() === now.getMonth();
-        }).length;
-      },
+      value: summary?.newThisMonth ?? '—',
       color: 'text-destructive',
     },
   ];
 
-  // La lista incluye a todos los usuarios; las cifras, solo a los voluntarios
-  const volunteersOnly = useMemo(
-    () => users.filter((u) => isVolunteer(u.role)),
-    [users]
-  );
-  const { stats } = useStats(volunteersOnly, statsConfig);
-
   // Handlers
   const handleDeleteVolunteer = (volunteerId: string) => {
-    const volunteer = users.find((u) => u.id === volunteerId);
+    const volunteer = volunteers.find((u) => u.id === volunteerId);
     if (volunteer) {
       setVolunteerToToggle(volunteer);
     }
@@ -209,7 +171,7 @@ export const useVolunteersPage = () => {
 
   const handleAssignActivity = async (userId: string, activityId: string) => {
     try {
-      const user = users.find((u) => u.id === userId);
+      const user = activityModal.data;
       if (!user) return;
 
       const activity = activities.find((a) => a.id === activityId);
@@ -257,7 +219,7 @@ export const useVolunteersPage = () => {
 
   const handleRemoveActivity = async (userId: string, activityId: string) => {
     try {
-      const user = users.find((u) => u.id === userId);
+      const user = activityModal.data;
       if (!user) return;
 
       await unassignActivityMutation.mutateAsync({
@@ -289,39 +251,37 @@ export const useVolunteersPage = () => {
 
   const clearAllFilters = () => {
     setAdvancedFiltersState(NO_ADVANCED_FILTERS);
-    resetSearch();
+    setStatusState('all');
+    setSearchTerm('');
   };
 
   const hasActiveFilters = () => {
     return (
-      filters.main !== 'all' ||
+      status !== 'all' ||
       Object.values(advancedFilters).some((value) => value !== 'all') ||
       searchTerm !== ''
     );
   };
   return {
     // Data
-    users,
+    volunteers,
     activities,
     isLoading,
     error,
     stats,
 
-    // Filtered and paginated data
-    volunteers: finalPaginatedVolunteers,
-    totalItems: finalTotalItems,
-    totalPages: finalTotalPages,
-    currentPage,
-    startIndex,
+    // Pagination
+    pagination: data?.pagination,
+    setPage,
 
     // Search and filters
     searchTerm,
     setSearchTerm,
-    filters,
-    setMainFilter,
+    status,
+    setStatus,
     advancedFilters,
     setAdvancedFilters,
-    joinYears,
+    joinYears: summary?.joinYears ?? [],
     showAdvancedFilters,
     setShowAdvancedFilters,
     clearAllFilters,
@@ -330,9 +290,6 @@ export const useVolunteersPage = () => {
     // Activity search
     searchActivity,
     setSearchActivity,
-
-    // Pagination
-    setCurrentPage,
 
     // Modals
     addVolunteerModal,

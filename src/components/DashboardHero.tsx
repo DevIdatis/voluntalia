@@ -6,11 +6,11 @@ import { LoadError } from "@/components/common/LoadError";
 import { useDashboardStats } from "@/hooks/dashboard/useDashboardStats";
 import { useCurrentUser } from "@/hooks/user/useCurrentUser";
 import { usePendingWorkLogs } from "@/hooks/workLog/usePendingWorkLogs";
-import { useWorkLog } from "@/hooks/workLog/useWorkLog";
-import { useResource } from "@/hooks/resource/useResource";
+import { useWorkLogSummary } from "@/hooks/workLog/useWorkLog";
+import { useResourceSummary } from "@/hooks/resource/useResource";
 import { useAuth } from "@/contexts/AuthContext";
 import { isLegal, isVolunteer } from "@/config/permissions";
-import { getPersonalHours, getUpcoming } from "@/lib/personalStats";
+import { getUpcoming } from "@/lib/personalStats";
 import { t, tNumber } from "@/i18n";
 
 interface StatCardProps {
@@ -61,7 +61,7 @@ const StatsError: React.FC<{ queries: Query[] }> = ({ queries }) => {
 
 const CoordinatorStats = () => {
   const stats = useDashboardStats();
-  const pending = usePendingWorkLogs();
+  const pending = usePendingWorkLogs({ page: 1, pageSize: 3 });
 
   return (
     <>
@@ -69,7 +69,7 @@ const CoordinatorStats = () => {
         <StatCard label={t("Active Volunteers")} value={stats.data?.totalVolunteers} icon={Users} {...BLUE} />
         <StatCard label={t("Active Events")} value={stats.data?.activeActivities} icon={Calendar} {...GREEN} />
         <StatCard label={t("Hours This Month")} value={stats.data?.hoursThisMonth} icon={Plus} {...AMBER} />
-        <StatCard label={t("Entries to Review")} value={pending.data?.length} icon={Hourglass} {...BLUE} />
+        <StatCard label={t("Entries to Review")} value={pending.data?.pagination.total} icon={Hourglass} {...BLUE} />
       </div>
       <StatsError queries={[stats, pending]} />
     </>
@@ -78,38 +78,36 @@ const CoordinatorStats = () => {
 
 const VolunteerStats = () => {
   const profile = useCurrentUser();
-  const worklog = useWorkLog();
-  const hours = worklog.data && getPersonalHours(worklog.data);
+  const hours = useWorkLogSummary();
   const upcoming = profile.data && getUpcoming(profile.data.user.volunteerActivities ?? []).length;
 
   return (
     <>
       <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
         <StatCard label={t("My Upcoming Activities")} value={upcoming} icon={Calendar} {...GREEN} />
-        <StatCard label={t("My Hours This Month")} value={hours?.thisMonth} icon={Plus} {...AMBER} />
-        <StatCard label={t("My Hours Pending Approval")} value={hours?.pending} icon={Hourglass} {...BLUE} />
+        <StatCard label={t("My Hours This Month")} value={hours.data?.hoursThisMonth} icon={Plus} {...AMBER} />
+        <StatCard label={t("My Hours Pending Approval")} value={hours.data?.pendingHours} icon={Hourglass} {...BLUE} />
       </div>
-      <StatsError queries={[profile, worklog]} />
+      <StatsError queries={[profile, hours]} />
     </>
   );
 };
 
 const LegalStats = () => {
-  const resources = useResource();
-  const restricted = resources.data?.filter((resource) => resource.restricted).length;
+  const summary = useResourceSummary();
 
   return (
     <>
       <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <StatCard label={t("Restricted Documents")} value={restricted} icon={Lock} {...AMBER} />
+        <StatCard label={t("Restricted Documents")} value={summary.data?.restricted} icon={Lock} {...AMBER} />
         <StatCard
           label={t("Documents for Everyone")}
-          value={resources.data && resources.data.length - restricted}
+          value={summary.data && summary.data.total - summary.data.restricted}
           icon={FileText}
           {...BLUE}
         />
       </div>
-      <StatsError queries={[resources]} />
+      <StatsError queries={[summary]} />
     </>
   );
 };

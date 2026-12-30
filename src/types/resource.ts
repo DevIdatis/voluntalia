@@ -1,4 +1,5 @@
 import { BaseResource } from "./base";
+import { PageParams } from "./pagination";
 
 export interface Resource {
   id: string;
@@ -18,6 +19,19 @@ export interface Resource {
   restricted: boolean;
 }
 
+export interface ResourceFilters extends PageParams {
+  search?: string;
+  categoryId?: string;
+  resourceTypeId?: string;
+  restricted?: boolean;
+}
+
+export interface ResourceSummary {
+  total: number;
+  restricted: number;
+  downloads: number;
+  byType: { resourceTypeId: string | null; total: number }[];
+}
 
 export type ResourceCategory = BaseResource;
 export type ResourceType = BaseResource;

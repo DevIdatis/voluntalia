@@ -1,21 +1,18 @@
-import { useActivities } from '@/hooks/activity/useActivities';
+import { useActivities, useActivitySummary } from '@/hooks/activity/useActivities';
 import { useCreateActivity } from '@/hooks/activity/useCreateActivity';
 import { useUpdateActivity } from '@/hooks/activity/useUpdateActivity';
 import { useDeleteActivity } from '@/hooks/activity/useDeleteActivity';
-import { useSearchAndFilter } from '@/hooks/common/useSearchAndFilter';
+import { useListState } from '@/hooks/common/useListState';
 import { useModal } from '@/hooks/common/useModal';
 import { useFormData } from '@/hooks/common/useFormData';
-import { useStats } from '@/hooks/common/useStats';
 import { useConfirmDialog } from '@/hooks/common/useConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { todayISO } from '@/lib/formatDate';
 import { ActivityTask } from '@/types/activity';
 import { Calendar, CheckCircle, FileText } from 'lucide-react';
 import { t } from '@/i18n';
 
 const ACTIVITIES_PER_PAGE = 8;
-const SEARCH_FIELDS: (keyof ActivityTask)[] = ['title', 'description'];
 
 interface ActivityFormData {
   name: string;
@@ -33,31 +30,12 @@ export const useActivitiesPage = () => {
   const { toast } = useToast();
 
   // Data hooks
-  const { data: activities = [], isLoading, error } = useActivities();
+  const { searchTerm, setSearchTerm, search, page, setPage } = useListState();
+  const { data, isLoading, error } = useActivities({ search, page, pageSize: ACTIVITIES_PER_PAGE });
+  const { data: summary } = useActivitySummary();
   const createActivity = useCreateActivity();
   const updateActivity = useUpdateActivity();
   const deleteActivity = useDeleteActivity();
-
-  // Search and filtering
-  const searchAndFilter = useSearchAndFilter({
-    data: activities,
-    searchFields: SEARCH_FIELDS,
-    itemsPerPage: ACTIVITIES_PER_PAGE,
-  });
-
-  //Recalculate pagination for final filtered data
-  const totalFinalItems = searchAndFilter.filteredData.length;
-  const totalFinalPages = Math.ceil(totalFinalItems / ACTIVITIES_PER_PAGE);
-  // Al borrar o filtrar puede quedar una página menos
-  const currentPage = Math.min(
-    searchAndFilter.currentPage,
-    Math.max(1, totalFinalPages)
-  );
-  const startIndex = (currentPage - 1) * ACTIVITIES_PER_PAGE;
-  const finalPaginatedActivities = searchAndFilter.filteredData.slice(
-    startIndex,
-    startIndex + ACTIVITIES_PER_PAGE
-  );
 
   // Modals
   const createModal = useModal();
@@ -82,33 +60,29 @@ export const useActivitiesPage = () => {
     validate: validateForm,
   });
 
-  // Stats configuration
-  const statsConfig = [
+  const stats = [
     {
       key: 'total',
       label: t("Total Activities"),
-      calculate: (data: ActivityTask[]) => data.length,
+      value: summary?.total ?? '—',
       icon: FileText,
       color: 'text-primary',
     },
     {
       key: 'filtered',
       label: t("Filtered Results"),
-      calculate: () => searchAndFilter.filteredData.length,
+      value: data?.pagination.total ?? '—',
       icon: CheckCircle,
       color: 'text-primary',
     },
     {
       key: 'upcoming',
       label: t("Upcoming Activities"),
-      calculate: (data: ActivityTask[]) =>
-        data.filter((a) => a.date >= todayISO()).length,
+      value: summary?.upcoming ?? '—',
       icon: Calendar,
       color: 'text-primary',
     },
   ];
-
-  const { stats } = useStats(activities, statsConfig);
 
   // Actions
   const getPayload = () => ({
@@ -205,21 +179,16 @@ export const useActivitiesPage = () => {
 
   return {
     // Data
-    activities,
+    activities: data?.items ?? [],
     isLoading,
     error,
     stats,
 
-    // Search and filter
-    searchAndFilter,
-
-    // Pagination
-    data: finalPaginatedActivities,
-    totalItems: totalFinalItems,
-    totalPages: totalFinalPages,
-    currentPage,
-    startIndex,
-    setCurrentPage: searchAndFilter.setCurrentPage,
+    // Search and pagination
+    searchTerm,
+    setSearchTerm,
+    pagination: data?.pagination,
+    setPage,
 
     // Modals
     createModal,

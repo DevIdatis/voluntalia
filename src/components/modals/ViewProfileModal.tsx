@@ -5,12 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { User, Mail, Calendar, Activity, Award, Clock } from "lucide-react";
 import { User as UserType } from "@/types/user";
-import { useWorkLogsForUser } from "@/hooks/workLog/useWorkLogsForUser";
-import { LoadError } from "@/components/common/LoadError";
-import { ReviewHoursButtons } from "@/components/hours/ReviewHoursButtons";
+import { useWorkLogSummaryForUser } from "@/hooks/workLog/useWorkLogsForUser";
+import { VolunteerHoursCard } from "@/components/volunteers/VolunteerHoursCard";
 import { formatDate as formatShortDate, todayISO } from "@/lib/formatDate";
 import { getInitials } from "@/lib/utils";
-import { t, tData, tHours, tNumber } from "@/i18n";
+import { t, tData, tNumber } from "@/i18n";
 
 const formatDate = (date: string) => formatShortDate(date, { format: "long" });
 
@@ -25,19 +24,12 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
   onClose,
   volunteer
 }) => {
-  const { data: loadedWorklog, isError, refetch } = useWorkLogsForUser(volunteer?.id, isOpen);
-  const worklog = loadedWorklog ?? [];
-  const totalHours = worklog
-    .filter((entry) => entry.status !== "rejected")
-    .reduce((sum, entry) => sum + (entry.hours || 0), 0);
+  const { data: hours } = useWorkLogSummaryForUser(volunteer?.id, isOpen);
 
   if (!volunteer) return null;
 
   const upcomingActivities =
     volunteer.volunteerActivities?.filter((activity) => activity.date >= todayISO()).length ?? 0;
-
-  const statusVariant = (status?: string) =>
-    status === 'approved' ? 'default' : status === 'rejected' ? 'destructive' : 'secondary';
 
   const getRoleColor = (role?: string) => {
     switch (role?.toLowerCase()) {
@@ -157,61 +149,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
             </CardContent>
           </Card>
 
-          {/* Volunteer Hours */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <Clock className="h-5 w-5 text-warm-accent" />
-                <span>{t("Volunteer Hours")}</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {!loadedWorklog ? (
-                isError ? (
-                  <LoadError message={t("Could not load the hours.")} onRetry={refetch} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">{t("Loading...")}</p>
-                )
-              ) : worklog.length > 0 ? (
-                <div className="space-y-3">
-                  {worklog.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
-                    >
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-2">
-                          <span className="font-medium text-foreground">
-                            {t("{hours} - Week of {date}", {
-                              hours: tHours(entry.hours),
-                              date: formatDate(entry.weekStart),
-                            })}
-                          </span>
-                          <Badge variant={statusVariant(entry.status)}>
-                            {tData(entry.status || 'pending')}
-                          </Badge>
-                        </div>
-                        {entry.notes && (
-                          <p className="text-sm text-muted-foreground mt-1">{entry.notes}</p>
-                        )}
-                      </div>
-                      {entry.status === 'pending' && (
-                        <ReviewHoursButtons
-                          entryId={entry.id}
-                          label={t("{hours} of {name}", { hours: tHours(entry.hours), name: volunteer.name })}
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-                  <p className="text-muted-foreground">{t("No hours logged yet")}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <VolunteerHoursCard key={volunteer.id} volunteer={volunteer} />
 
           {/* Statistics */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -220,7 +158,7 @@ const ViewProfileModal: React.FC<ViewProfileModalProps> = ({
                 <div className="flex items-center space-x-3">
                   <Clock className="h-8 w-8 text-warm-accent" />
                   <div>
-                    <p className="text-2xl font-bold text-foreground">{loadedWorklog ? tNumber(totalHours) : '—'}</p>
+                    <p className="text-2xl font-bold text-foreground">{tNumber(hours?.totalHours ?? '—')}</p>
                     <p className="text-sm text-muted-foreground">{t("Total Hours")}</p>
                   </div>
                 </div>

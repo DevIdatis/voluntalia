@@ -1,13 +1,33 @@
-import { useQuery } from "@tanstack/react-query";
-import { getUsers } from "@/services/userService";
-import { User } from "@/types/user";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { getUsers, getUserSummary } from "@/services/userService";
+import { Page } from "@/types/pagination";
+import { User, UserFilters, UserSummary } from "@/types/user";
 
-// La API solo da la lista a los coordinadores: enabled evita pedirla sin permiso
-export const useUsers = (enabled = true) => {
-  return useQuery<User[], Error>({
-    queryKey: ["users"],
-    queryFn: getUsers,
-    enabled,
+/** Solo COORDINATOR. */
+export const useUsers = (filters: UserFilters) => {
+  return useQuery<Page<User>, Error>({
+    queryKey: ["users", "list", filters],
+    queryFn: () => getUsers(filters),
+    placeholderData: keepPreviousData,
     staleTime: 1000 * 60, // 1 min de cache
+  });
+};
+
+/** Solo COORDINATOR: usuarios activos cuyo nombre contiene un texto. Sin texto no busca. */
+export const useUserSearch = (name: string | undefined, pageSize: number) => {
+  return useQuery<Page<User>, Error>({
+    queryKey: ["users", "search", name, pageSize],
+    queryFn: () => getUsers({ name, status: "active", pageSize }),
+    enabled: !!name,
+    staleTime: 1000 * 60,
+  });
+};
+
+/** Solo COORDINATOR. */
+export const useUserSummary = () => {
+  return useQuery<UserSummary, Error>({
+    queryKey: ["users", "summary"],
+    queryFn: getUserSummary,
+    staleTime: 1000 * 60,
   });
 };

@@ -1,14 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Plus, Filter, Users } from 'lucide-react';
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/components/ui/pagination';
+import { PageControls } from '@/components/common/PageControls';
 import AddVolunteerModal from '@/components/modals/AddVolunteerModal';
 import ViewProfileModal from '@/components/modals/ViewProfileModal';
 import { Spinner } from '@/components/Spinner';
@@ -32,17 +25,14 @@ const Volunteers: React.FC = () => {
     stats,
 
     // Pagination
-    totalItems,
-    totalPages,
-    currentPage,
-    startIndex,
-    setCurrentPage,
+    pagination,
+    setPage,
 
     // Search and filters
     searchTerm,
     setSearchTerm,
-    filters,
-    setMainFilter,
+    status,
+    setStatus,
     advancedFilters,
     setAdvancedFilters,
     joinYears,
@@ -84,13 +74,8 @@ const Volunteers: React.FC = () => {
     );
   }
 
-  if (error) {
-    return (
-      <PageLayout title={t("Volunteers")}>
-        <p className="text-destructive">{t("Error loading volunteers")}</p>
-      </PageLayout>
-    );
-  }
+  const totalItems = pagination?.total ?? 0;
+  const startIndex = pagination ? (pagination.page - 1) * pagination.pageSize : 0;
 
   const filterOptions = [
     { value: 'all', label: t("All Status") },
@@ -111,8 +96,8 @@ const Volunteers: React.FC = () => {
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
         searchPlaceholder={t("Search volunteers by name, email, or skills...")}
-        filterValue={filters.main}
-        onFilterChange={setMainFilter}
+        filterValue={status}
+        onFilterChange={setStatus}
         filterOptions={filterOptions}
         filterPlaceholder={t("Status")}
         className="mb-6"
@@ -152,7 +137,7 @@ const Volunteers: React.FC = () => {
       {/* Filter Summary */}
       <div className="flex items-center justify-between text-sm text-muted-foreground mb-6">
         <span>
-          {t("Showing {from}-{to} of {total} users", {
+          {!error && t("Showing {from}-{to} of {total} users", {
             from: totalItems === 0 ? 0 : startIndex + 1,
             to: startIndex + volunteers.length,
             total: totalItems,
@@ -181,72 +166,12 @@ const Volunteers: React.FC = () => {
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="mt-8 flex justify-center">
-          <Pagination>
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (currentPage > 1) setCurrentPage(currentPage - 1);
-                  }}
-                  className={
-                    currentPage === 1 ? 'pointer-events-none opacity-50' : ''
-                  }
-                />
-              </PaginationItem>
+      <PageControls pagination={pagination} onPageChange={setPage} />
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => {
-                  // Show first page, last page, current page, and pages around current
-                  const shouldShow =
-                    page === 1 ||
-                    page === totalPages ||
-                    (page >= currentPage - 1 && page <= currentPage + 1);
-
-                  if (!shouldShow) return null;
-
-                  return (
-                    <PaginationItem key={page}>
-                      <PaginationLink
-                        href="#"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setCurrentPage(page);
-                        }}
-                        isActive={currentPage === page}
-                      >
-                        {page}
-                      </PaginationLink>
-                    </PaginationItem>
-                  );
-                }
-              )}
-
-              <PaginationItem>
-                <PaginationNext
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (currentPage < totalPages)
-                      setCurrentPage(currentPage + 1);
-                  }}
-                  className={
-                    currentPage === totalPages
-                      ? 'pointer-events-none opacity-50'
-                      : ''
-                  }
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
-        </div>
-      )}
+      {error && <p className="text-destructive">{t("Error loading volunteers")}</p>}
 
       {/* Empty State */}
-      {totalItems === 0 && (
+      {!error && totalItems === 0 && (
         <Card className="shadow-card">
           <CardContent className="p-8 text-center">
             <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />

@@ -17,7 +17,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/user/useCurrentUser';
-import { useWorkLog } from '@/hooks/workLog/useWorkLog';
+import { useWorkLog, useWorkLogSummary } from '@/hooks/workLog/useWorkLog';
 import { formatPhoneNumber, getInitials } from '@/lib/utils';
 import { formatDate } from '@/lib/formatDate';
 import { LoadError } from '@/components/common/LoadError';
@@ -29,11 +29,11 @@ import { t, tNumber } from '@/i18n';
 const Profile = () => {
   const { data, isLoading, error } = useCurrentUser();
   const {
-    data: loadedWorklog,
+    data: recentWorklog,
     isLoading: isWorklogLoading,
     refetch: refetchWorklog,
-  } = useWorkLog();
-  const worklog = loadedWorklog ?? [];
+  } = useWorkLog({ pageSize: 3 });
+  const { data: hours } = useWorkLogSummary();
   if (isLoading || error) {
     return (
       <div className="min-h-screen bg-background">
@@ -48,11 +48,8 @@ const Profile = () => {
   // Destructure user from data to avoid user.user syntax
   const user = data.user;
 
-  const totalHours = worklog
-    .filter((entry) => entry.status !== 'rejected')
-    .reduce((sum, entry) => sum + (entry.hours || 0), 0);
   const eventsAttended = user.volunteerActivities?.length ?? 0;
-  const recentActivities = worklog.slice(0, 3).map((entry) => ({
+  const recentActivities = (recentWorklog?.items ?? []).map((entry) => ({
     id: entry.id,
     event: entry.activity?.title || entry.notes,
     date: entry.weekStart,
@@ -89,7 +86,7 @@ const Profile = () => {
                 <div className="text-center grid grid-cols-2 gap-4">
                   <div className="p-3 bg-gradient-soft rounded-lg">
                     <div className="text-2xl font-bold text-primary">
-                      {loadedWorklog ? tNumber(totalHours) : '—'}
+                      {tNumber(hours?.totalHours ?? '—')}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       {t("Total Hours")}
@@ -146,7 +143,7 @@ const Profile = () => {
                     <div className="space-y-4">
                       {isWorklogLoading ? (
                         <p className="text-sm text-muted-foreground">{t("Loading activity...")}</p>
-                      ) : !loadedWorklog ? (
+                      ) : !recentWorklog ? (
                         <LoadError message={t("Could not load your hours.")} onRetry={refetchWorklog} />
                       ) : recentActivities.length === 0 ? (
                         <p className="text-sm text-muted-foreground">{t("No hours logged yet.")}</p>

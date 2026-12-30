@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,17 +14,28 @@ import { useToast } from "@/hooks/use-toast";
 import { Bell, Plus, Users, Send, User, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { isCoordinator } from "@/config/permissions";
-import { useUsers } from "@/hooks/user/useUsers";
+import { PageControls } from "@/components/common/PageControls";
+import { useSearchParam } from "@/hooks/common/useListState";
+import { useUserSearch } from "@/hooks/user/useUsers";
 import { useNotifications } from "@/hooks/notification/useNotifications";
 import { useSendNotification } from "@/hooks/notification/useSendNotification";
 import { useMarkNotificationRead } from "@/hooks/notification/useMarkNotificationRead";
 import { t } from "@/i18n";
 
+const NOTIFICATIONS_PER_PAGE = 10;
+const USER_OPTIONS = 20;
+
+interface Recipient {
+  id: string;
+  name: string;
+}
+
 const Notifications = () => {
-  const { data: notifications = [], isLoading, isError } = useNotifications();
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError } = useNotifications({ page, pageSize: NOTIFICATIONS_PER_PAGE });
+  const notifications = data?.items ?? [];
   const { user: currentUser } = useAuth();
   const canSend = isCoordinator(currentUser?.role);
-  const { data: users = [] } = useUsers(canSend);
   const sendNotification = useSendNotification();
   const markAsRead = useMarkNotificationRead();
   const { toast } = useToast();
@@ -37,28 +48,24 @@ const Notifications = () => {
   const [newNotification, setNewNotification] = useState({
     message: "",
     recipient: "everyone" as "everyone" | "specific",
-    selectedUsers: [] as string[],
+    selectedUsers: [] as Recipient[],
   });
 
-  // Filtrar usuarios basado en la búsqueda y excluir los ya seleccionados
-  const filteredUsers = useMemo(() => {
-    if (!userSearchQuery.trim()) return [];
-    return users.filter(
-      (user) =>
-        user.isActive &&
-        user.name.toLowerCase().includes(userSearchQuery.toLowerCase()) &&
-        !newNotification.selectedUsers.includes(user.id)
-    );
-  }, [userSearchQuery, users, newNotification.selectedUsers]);
+  const { selectedUsers } = newNotification;
+  const isSelected = (user: Recipient) => selectedUsers.some(({ id }) => id === user.id);
+  // Se piden de más para que sigan saliendo opciones al quitar las ya elegidas
+  const userSearch = useUserSearch(
+    useSearchParam(userSearchQuery),
+    Math.min(100, USER_OPTIONS + selectedUsers.length)
+  );
+  const filteredUsers = userSearchQuery.trim()
+    ? (userSearch.data?.items ?? []).filter((user) => !isSelected(user))
+    : [];
 
-  const selectedUserObjects = useMemo(() => {
-    return users.filter((user) => newNotification.selectedUsers.includes(user.id));
-  }, [users, newNotification.selectedUsers]);
-
-  const handleSelectUser = (userId: string) => {
+  const handleSelectUser = ({ id, name }: Recipient) => {
     setNewNotification((prev) => ({
       ...prev,
-      selectedUsers: [...prev.selectedUsers, userId],
+      selectedUsers: [...prev.selectedUsers, { id, name }],
     }));
     setUserSearchQuery("");
     setShowUserDropdown(false);
@@ -67,7 +74,7 @@ const Notifications = () => {
   const handleRemoveUser = (userId: string) => {
     setNewNotification((prev) => ({
       ...prev,
-      selectedUsers: prev.selectedUsers.filter((id) => id !== userId),
+      selectedUsers: prev.selectedUsers.filter(({ id }) => id !== userId),
     }));
   };
 
@@ -89,7 +96,7 @@ const Notifications = () => {
 
     // El backend solo admite un destinatario por envío, así que se manda una petición por usuario seleccionado.
     const receivers =
-      newNotification.recipient === "everyone" ? [undefined] : newNotification.selectedUsers;
+      newNotification.recipient === "everyone" ? [undefined] : selectedUsers.map(({ id }) => id);
     setIsSending(true);
     const results = await Promise.allSettled(
       receivers.map((receiverId) =>
@@ -123,7 +130,7 @@ const Notifications = () => {
     });
   };
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const unreadCount = data?.unread ?? 0;
 
   return (
     <div className="min-h-screen bg-background">
@@ -218,7 +225,7 @@ const Notifications = () => {
                               <button
                                 key={user.id}
                                 type="button"
-                                onClick={() => handleSelectUser(user.id)}
+                                onClick={() => handleSelectUser(user)}
                                 className="w-full px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-2"
                               >
                                 <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium">
@@ -230,16 +237,16 @@ const Notifications = () => {
                           </div>
                         )}
 
-                        {showUserDropdown && userSearchQuery && filteredUsers.length === 0 && (
+                        {showUserDropdown && userSearchQuery.trim() && userSearch.data && filteredUsers.length === 0 && (
                           <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-3 text-sm text-muted-foreground">
                             {t("No users found")}
                           </div>
                         )}
                       </div>
 
-                      {selectedUserObjects.length > 0 && (
+                      {selectedUsers.length > 0 && (
                         <div className="flex flex-wrap gap-2">
-                          {selectedUserObjects.map((user) => (
+                          {selectedUsers.map((user) => (
                             <Badge key={user.id} variant="secondary" className="flex items-center gap-1 px-2 py-1">
                               <span>{user.name}</span>
                               <button
@@ -255,7 +262,7 @@ const Notifications = () => {
                         </div>
                       )}
 
-                      {selectedUserObjects.length === 0 && (
+                      {selectedUsers.length === 0 && (
                         <p className="text-xs text-muted-foreground">
                           {t("Select at least one user to continue")}
                         </p>
@@ -336,6 +343,7 @@ const Notifications = () => {
               </Card>
             ))
           )}
+          <PageControls pagination={data?.pagination} onPageChange={setPage} />
         </div>
       </div>
     </div>
