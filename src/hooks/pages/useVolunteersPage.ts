@@ -17,6 +17,7 @@ import {
   matchesVolunteerFilters,
   NO_ADVANCED_FILTERS,
 } from '@/lib/volunteerFilters';
+import { isVolunteer } from '@/config/permissions';
 import { User } from '@/types/user';
 import { Users, Award, Clock } from 'lucide-react';
 
@@ -134,7 +135,12 @@ export const useVolunteersPage = () => {
     },
   ];
 
-  const { stats } = useStats(users, statsConfig);
+  // La lista incluye a todos los usuarios; las cifras, solo a los voluntarios
+  const volunteersOnly = useMemo(
+    () => users.filter((u) => isVolunteer(u.role)),
+    [users]
+  );
+  const { stats } = useStats(volunteersOnly, statsConfig);
 
   // Handlers
   const handleDeleteVolunteer = (volunteerId: string) => {

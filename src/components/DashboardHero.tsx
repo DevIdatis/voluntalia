@@ -64,7 +64,7 @@ const CoordinatorStats = () => {
   return (
     <>
       <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard label="Total Volunteers" value={stats.data?.totalVolunteers} icon={Users} {...BLUE} />
+        <StatCard label="Active Volunteers" value={stats.data?.totalVolunteers} icon={Users} {...BLUE} />
         <StatCard label="Active Events" value={stats.data?.activeActivities} icon={Calendar} {...GREEN} />
         <StatCard label="Hours This Month" value={stats.data?.hoursThisMonth} icon={Plus} {...AMBER} />
         <StatCard label="Entries to Review" value={pending.data?.length} icon={Hourglass} {...BLUE} />

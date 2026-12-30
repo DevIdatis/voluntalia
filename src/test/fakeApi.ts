@@ -12,6 +12,7 @@ interface FakeUser {
   role: string;
   password: string;
   must_change_password: boolean;
+  is_active: boolean;
 }
 
 interface FakeEntry {
@@ -36,9 +37,10 @@ const NOT_FOUND: Reply = [404, { error: "Not found" }];
 
 export const createFakeApi = () => {
   const users: FakeUser[] = [
-    { id: "u1", name: "Ana Coordinadora", email: "ana@example.com", role: "COORDINATOR", password: "Clave-2026", must_change_password: false },
-    { id: "u2", name: "Lucía Voluntaria", email: "lucia@example.com", role: "VOLUNTEER", password: "Clave-2026", must_change_password: false },
-    { id: "u3", name: "Nuevo Voluntario", email: "nuevo@example.com", role: "VOLUNTEER", password: "Inicial-2026", must_change_password: true },
+    { id: "u1", name: "Ana Coordinadora", email: "ana@example.com", role: "COORDINATOR", password: "Clave-2026", must_change_password: false, is_active: true },
+    { id: "u2", name: "Lucía Voluntaria", email: "lucia@example.com", role: "VOLUNTEER", password: "Clave-2026", must_change_password: false, is_active: true },
+    { id: "u3", name: "Nuevo Voluntario", email: "nuevo@example.com", role: "VOLUNTEER", password: "Inicial-2026", must_change_password: true, is_active: true },
+    { id: "u4", name: "Antiguo Voluntario", email: "antiguo@example.com", role: "VOLUNTEER", password: "Clave-2026", must_change_password: false, is_active: false },
   ];
   const worklog: FakeEntry[] = [
     { id: "w1", user_id: "u2", week_start: "2026-12-07", hours: 6, notes: "Reparto de comida", status: "pending", activity: null },
@@ -62,7 +64,7 @@ export const createFakeApi = () => {
 
   const publicUser = ({ password: _password, ...user }: FakeUser) => ({
     ...user,
-    is_active: true,
+    created_at: "2025-01-15T10:00:00.000Z",
     skills: [],
     volunteerActivities: [],
   });
@@ -126,8 +128,10 @@ export const createFakeApi = () => {
     if (user.role !== "COORDINATOR") return [403, { error: "Forbidden" }];
 
     if (route === "GET /dashboard/stats") {
-      return [200, { totalVolunteers: 2, activeActivities: activities.length, hoursThisMonth: 6 }];
+      const active = users.filter((u) => u.role === "VOLUNTEER" && u.is_active);
+      return [200, { totalVolunteers: active.length, activeActivities: activities.length, hoursThisMonth: 6 }];
     }
+    if (route === "GET /users") return [200, { users: users.map(publicUser) }];
     if (route === "GET /worklog/pending") {
       const pending = worklog.filter((entry) => entry.status === "pending");
       return [200, {

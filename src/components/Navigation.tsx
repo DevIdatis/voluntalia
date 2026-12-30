@@ -77,14 +77,14 @@ export const Navigation = () => {
 
           {/* Desktop Navigation */}
           <div className="hidden md:block">
-            <div className="ml-10 flex items-baseline space-x-4 md:space-x-2 lg:space-x-4">
+            <div className="ml-10 xl:ml-4 flex items-baseline space-x-4 md:space-x-2 lg:space-x-4 xl:space-x-2">
               {allowedNavItems.map((item) => {
                 const Icon = item.icon;
                 return (
                   <NavLink
                     key={item.name}
                     to={item.href}
-                    className={({ isActive }) => `px-2 md:px-3 py-2 rounded-md text-sm font-medium flex items-center md:space-x-2 transition-smooth ${
+                    className={({ isActive }) => `px-2 md:px-3 xl:px-2 py-2 rounded-md text-sm font-medium flex items-center md:space-x-2 transition-smooth ${
                       isActive
                         ? "bg-gradient-primary text-primary-foreground shadow-soft"
                         : "text-muted-foreground hover:text-foreground hover:bg-accent"

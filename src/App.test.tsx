@@ -181,6 +181,23 @@ describe("hours", () => {
   });
 });
 
+describe("volunteers", () => {
+  const figure = async (label: string) =>
+    (await screen.findByText(label)).parentElement.textContent.replace(label, "");
+
+  it("lists every user but counts only volunteers, as the dashboard does", async () => {
+    await signInAt("/", "ana@example.com");
+    await waitFor(async () => expect(await figure("Active Volunteers")).toBe("2"));
+    cleanup();
+
+    open("/volunteers");
+    expect(await figure("Total Volunteers")).toBe("3");
+    expect(await figure("Active Volunteers")).toBe("2");
+    expect(screen.getByText("Ana Coordinadora")).toBeTruthy();
+    expect(screen.getByText(/of 4 users/)).toBeTruthy();
+  });
+});
+
 describe("activities", () => {
   it("creates an activity and lists it", async () => {
     await signInAt("/activities", "ana@example.com");
