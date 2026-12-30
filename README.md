@@ -38,7 +38,7 @@ Antes de iniciar, asegúrate de tener instalado:
    ```
    (puerto configurado en `vite.config.ts`; usa el que indique tu terminal si lo has cambiado)
 
-4. Comprobaciones antes de subir cambios:
+4. Comprobaciones antes de subir cambios (GitHub Actions repite las mismas en cada pull request y en `main`, ver `.github/workflows/ci.yml`):
    ```bash
    npm run lint
    npm run typecheck

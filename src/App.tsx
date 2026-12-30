@@ -1,119 +1,129 @@
+import { lazy, Suspense } from 'react';
 import { Toaster } from '@/components/ui/toaster';
-import { Toaster as Sonner } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Index from './pages/Index';
 import Login from './pages/Login';
-import Profile from './pages/Profile';
-import Volunteers from './pages/Volunteers';
-import Activities from './pages/Activities';
-import Hours from './pages/Hours';
-import Resources from './pages/Resources';
-import Notifications from './pages/Notifications';
-import Settings from './pages/Settings';
-import Unauthorized from './pages/Unauthorized';
-import NotFound from './pages/NotFound';
-import ResetPassword from './pages/ResetPassword';
-import ChangePassword from './pages/ChangePassword';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import FAQWidget from './components/FAQWidget';
+import { PageErrorBoundary } from './components/PageErrorBoundary';
+import { Spinner } from './components/Spinner';
 import { CHANGE_PASSWORD_PATH, ROUTE_PERMISSIONS } from './config/permissions';
+
+// Cada página se descarga al entrar en ella; inicio de sesión y panel van en el paquete principal.
+const Profile = lazy(() => import('./pages/Profile'));
+const Volunteers = lazy(() => import('./pages/Volunteers'));
+const Activities = lazy(() => import('./pages/Activities'));
+const Hours = lazy(() => import('./pages/Hours'));
+const Resources = lazy(() => import('./pages/Resources'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Unauthorized = lazy(() => import('./pages/Unauthorized'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const ChangePassword = lazy(() => import('./pages/ChangePassword'));
+
+const PageLoading = () => (
+  <div className="min-h-screen flex items-center justify-center bg-background">
+    <Spinner size="lg" color="text-primary" />
+  </div>
+);
 
 const App = () => (
   <ThemeProvider>
     <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path={CHANGE_PASSWORD_PATH} element={<ChangePassword />} />
-            {/* Rutas protegidas */}
-            <Route
-              path="/*"
-              element={
-                <ProtectedRoute>
-                  <>
-                    <Routes>
-                      <Route path="/" element={<Index />} />
-                      <Route path="/profile" element={<Profile />} />
-                      <Route path="/unauthorized" element={<Unauthorized />} />
-                      {/* Rutas protegidas por rol */}
-                      <Route
-                        path="/volunteers"
-                        element={
-                          <ProtectedRoute
-                            allowedRoles={ROUTE_PERMISSIONS.VOLUNTEERS}
-                          >
-                            <Volunteers />
-                          </ProtectedRoute>
-                        }
-                      />
-                      <Route
-                        path="/activities"
-                        element={
-                          <ProtectedRoute
-                            allowedRoles={ROUTE_PERMISSIONS.ACTIVITIES}
-                          >
-                            <Activities />
-                          </ProtectedRoute>
-                        }
-                      />
-                      <Route
-                        path="/hours"
-                        element={
-                          <ProtectedRoute
-                            allowedRoles={ROUTE_PERMISSIONS.HOURS}
-                          >
-                            <Hours />
-                          </ProtectedRoute>
-                        }
-                      />
-                      <Route
-                        path="/resources"
-                        element={
-                          <ProtectedRoute
-                            allowedRoles={ROUTE_PERMISSIONS.RESOURCES}
-                          >
-                            <Resources />
-                          </ProtectedRoute>
-                        }
-                      />
-                      <Route
-                        path="/notifications"
-                        element={
-                          <ProtectedRoute
-                            allowedRoles={ROUTE_PERMISSIONS.NOTIFICATIONS}
-                          >
-                            <Notifications />
-                          </ProtectedRoute>
-                        }
-                      />
-                      <Route
-                        path="/settings"
-                        element={
-                          <ProtectedRoute
-                            allowedRoles={ROUTE_PERMISSIONS.SETTINGS}
-                          >
-                            <Settings />
-                          </ProtectedRoute>
-                        }
-                      />
-                      {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                      <Route path="*" element={<NotFound />} />
-                    </Routes>
-                    <FAQWidget />
-                  </>
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
+      <Toaster />
+      <BrowserRouter>
+        <PageErrorBoundary>
+          <Suspense fallback={<PageLoading />}>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path={CHANGE_PASSWORD_PATH} element={<ChangePassword />} />
+              {/* Rutas protegidas */}
+              <Route
+                path="/*"
+                element={
+                  <ProtectedRoute>
+                    <>
+                      <Routes>
+                        <Route path="/" element={<Index />} />
+                        <Route path="/profile" element={<Profile />} />
+                        <Route path="/unauthorized" element={<Unauthorized />} />
+                        {/* Rutas protegidas por rol */}
+                        <Route
+                          path="/volunteers"
+                          element={
+                            <ProtectedRoute
+                              allowedRoles={ROUTE_PERMISSIONS.VOLUNTEERS}
+                            >
+                              <Volunteers />
+                            </ProtectedRoute>
+                          }
+                        />
+                        <Route
+                          path="/activities"
+                          element={
+                            <ProtectedRoute
+                              allowedRoles={ROUTE_PERMISSIONS.ACTIVITIES}
+                            >
+                              <Activities />
+                            </ProtectedRoute>
+                          }
+                        />
+                        <Route
+                          path="/hours"
+                          element={
+                            <ProtectedRoute
+                              allowedRoles={ROUTE_PERMISSIONS.HOURS}
+                            >
+                              <Hours />
+                            </ProtectedRoute>
+                          }
+                        />
+                        <Route
+                          path="/resources"
+                          element={
+                            <ProtectedRoute
+                              allowedRoles={ROUTE_PERMISSIONS.RESOURCES}
+                            >
+                              <Resources />
+                            </ProtectedRoute>
+                          }
+                        />
+                        <Route
+                          path="/notifications"
+                          element={
+                            <ProtectedRoute
+                              allowedRoles={ROUTE_PERMISSIONS.NOTIFICATIONS}
+                            >
+                              <Notifications />
+                            </ProtectedRoute>
+                          }
+                        />
+                        <Route
+                          path="/settings"
+                          element={
+                            <ProtectedRoute
+                              allowedRoles={ROUTE_PERMISSIONS.SETTINGS}
+                            >
+                              <Settings />
+                            </ProtectedRoute>
+                          }
+                        />
+                        {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                        <Route path="*" element={<NotFound />} />
+                      </Routes>
+                      <FAQWidget />
+                    </>
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </Suspense>
+        </PageErrorBoundary>
+      </BrowserRouter>
     </AuthProvider>
   </ThemeProvider>
 );
